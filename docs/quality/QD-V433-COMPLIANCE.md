@@ -117,8 +117,8 @@ Spec V4.3.3.
 
 `CodeBlockRegistryTest` checks that `TenancyCode` is a valid code table,
 that the installed CODE-BLOCKS.md lists 9200–9299 under TN for this
-package, with no other claim overlapping it, and the documented
-sub-ranges.
+package, as claimed or released, with no other row overlapping it, and
+the documented sub-ranges.
 
 ## 4. Error Model (§8)
 
