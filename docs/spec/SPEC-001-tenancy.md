@@ -179,7 +179,7 @@ schema)` derives the schema (the id) and the `t_{id}` cache prefix; use
 | Package | Integration | Dependency |
 |---|---|---|
 | kariricode/contract ^2.12 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
-| kariricode/exception ^2.0.2 | exception bases, `ErrorCode`, the code registry | require |
+| kariricode/exception ^2.0.3 | exception bases, `ErrorCode`, the code registry | require |
 | kariricode/database ^4.4 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
 | kariricode/runtime ^4.0.5 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
 | kariricode/orm | consumes `OrmTenantBridge::isolationStatement()` and `tenantIdForQuery()` | none |

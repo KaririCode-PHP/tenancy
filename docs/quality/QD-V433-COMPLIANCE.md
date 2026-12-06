@@ -2,7 +2,7 @@
 
 - **Status: PASS** (automated gates)
 - **Date:** 2026-12-06
-- **Component:** kariricode/tenancy 4.2.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.2 (2.0.2 locked); psr/http-factory, psr/http-message, psr/http-server-handler, psr/http-server-middleware, psr/log, psr/simple-cache; kariricode/database ^4.4 and kariricode/runtime ^4.0.5 suggested
+- **Component:** kariricode/tenancy 4.2.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.3 (2.0.3 locked); psr/http-factory, psr/http-message, psr/http-server-handler, psr/http-server-middleware, psr/log, psr/simple-cache; kariricode/database ^4.4 and kariricode/runtime ^4.0.5 suggested
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -72,7 +72,7 @@ CHANGELOG lists as fixed was reproduced on the 4.0.1 tarball's or the
 | `require-dev` | kariricode/database ^4.4 (4.4.0), nyholm/psr7 ^1.8.2 (1.8.3): the packages the suites run against; no QA tool. psr/http-factory ^1.1 and nyholm/psr7 ^1.8.2 are the first releases without PHP 8.4's implicitly nullable parameter deprecations, which fail the suites |
 | kariricode/runtime | not on Packagist: `RuntimeSandboxAdapter` is analysed and tested against stand-ins of its 4.0.5 contract, loaded only while the package is absent (ADR-001) |
 | `extra.kariricode` (gate G4, errata E-044) | `arfa` 1.3 level 1, `asvs` 5.0 level 2, `spec` 4.3.3, `error-code-range` TN 9200–9299 |
-| Error codes | `TenancyCode`, 15 codes in 9200–9242, prefix TN; the block is listed for kariricode/tenancy in the installed kariricode/exception 2.0.2 (§8) |
+| Error codes | `TenancyCode`, 15 codes in 9200–9242, prefix TN; the installed kariricode/exception 2.0.3, the lowest version allowed, lists the block as claimed, with its codes (§8) |
 
 ## 3. Conformance Rules (§29.2)
 
@@ -191,6 +191,6 @@ Run 2 is this record's.
 | # | Item | Closes when |
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
-| 2 | kariricode/exception's registry row names 4.1.0 (TN_9200–TN_9230); its main is updated to 4.2.0 (TN_9200–TN_9242) | a kariricode/exception release ships the row |
+| 2 | Closed 2026-12-06: kariricode/exception 2.0.3 lists TN 9200–9299 as claimed, with its codes; `composer.json` requires ^2.0.3, the lock holds 2.0.3, and `CodeBlockRegistryTest` requires the claim (the runs cited above used 2.0.2) | closed |
 | 3 | kariricode/runtime on Packagist; the stand-ins replaced by a development dependency | the runtime 4.0.5 release is published |
 | 4 | Release v4.2.0 and the Packagist submission | the maintainer tags the release and submits it |

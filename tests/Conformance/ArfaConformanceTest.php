@@ -465,7 +465,7 @@ final class ArfaConformanceTest extends TestCase
         // that adapt to them (ADR-001, ADR-010).
         self::assertSame(
             [
-                'php' => '^8.4', 'kariricode/contract' => '^2.12', 'kariricode/exception' => '^2.0.2', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
+                'php' => '^8.4', 'kariricode/contract' => '^2.12', 'kariricode/exception' => '^2.0.3', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0', 'psr/http-server-middleware' => '^1.0', 'psr/log' => '^3.0', 'psr/simple-cache' => '^3.0',
             ],
             self::at($composer, 'require'),

@@ -23,7 +23,7 @@ reproduced on the tarball's code first.
 **Breaking** (against the 4.0.1 tarball)
 
 - Requires `kariricode/contract` ^2.12 and `kariricode/exception`
-  ^2.0.2, and no longer `psr/container`; `kariricode/database` ^4.4 and
+  ^2.0.3, and no longer `psr/container`; `kariricode/database` ^4.4 and
   `kariricode/runtime` ^4.0.5 are suggested.
 - Exceptions are built on kariricode/exception, each in one
   kariricode/contract family, with codes `[TN_9200]` to `[TN_9242]`:
