@@ -1,14 +1,18 @@
 # QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0
 
-- **Status: PENDING** (gates measured locally; CI pending)
+- **Status: PASS** (automated gates)
 - **Date:** 2026-12-06
 - **Component:** kariricode/tenancy 4.2.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.2 (2.0.2 locked); psr/http-factory, psr/http-message, psr/http-server-handler, psr/http-server-middleware, psr/log, psr/simple-cache; kariricode/database ^4.4 and kariricode/runtime ^4.0.5 suggested
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every automated gate of §29.1 passes locally (§1); CI has not run on
-this release yet. The status turns FAIL if a gate fails. PASS will cover
-the automated gates (G1, G4, G5, G6); G3 needs a second reviewer (§8).
+Every automated gate of §29.1 passes, locally (§1) and in CI: run
+[47666218750](https://github.com/KaririCode-PHP/tenancy/actions/runs/47666218750)
+passed the gates on PHP 8.4.28 and the suites on PHP 8.5.13 with the
+lowest dependencies (kariricode/contract 2.12.0, kariricode/exception
+2.0.2, psr/http-factory 1.1.0, psr/log 3.0.0, nyholm/psr7 1.8.2), at
+`7291ebe`. The status turns FAIL if a gate fails. PASS covers the
+automated gates (G1, G4, G5, G6); G3 needs a second reviewer (§8).
 No score is assigned (E-006). This is the first quality record of the
 package: the 4.0.1 tarball it is built on had its QA tools in
 `require-dev`, no lock, no mutation testing and no CI, and the 4.1.0
@@ -187,7 +191,6 @@ Run 2 is this record's.
 | # | Item | Closes when |
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
-| 2 | CI on the release commit | the CI run passes; this record turns PASS with its id |
-| 3 | kariricode/exception's registry row names 4.1.0 (TN_9200–TN_9230); its main is updated to 4.2.0 (TN_9200–TN_9242) | a kariricode/exception release ships the row |
-| 4 | kariricode/runtime on Packagist; the stand-ins replaced by a development dependency | the runtime 4.0.5 release is published |
-| 5 | Release v4.2.0 and the Packagist submission | the maintainer tags the release and submits it |
+| 2 | kariricode/exception's registry row names 4.1.0 (TN_9200–TN_9230); its main is updated to 4.2.0 (TN_9200–TN_9242) | a kariricode/exception release ships the row |
+| 3 | kariricode/runtime on Packagist; the stand-ins replaced by a development dependency | the runtime 4.0.5 release is published |
+| 4 | Release v4.2.0 and the Packagist submission | the maintainer tags the release and submits it |
