@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="1"
+    phpVersion="8.4"
+    findUnusedCode="false"
+    findUnusedBaselineEntry="false"
+    ensureOverrideAttribute="true"
+    resolveFromConfigFile="true"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config .kcode/vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="src"/>
+    </projectFiles>
+
+    <!--
+        kariricode/runtime is not on Packagist yet: RuntimeSandboxAdapter
+        and the provider are analysed against the stand-ins of its public
+        contract that the suites load when the package is absent (ADR-001).
+    -->
+    <stubs>
+        <file name="tests/Fixture/Runtime/Sandboxable.php"/>
+        <file name="tests/Fixture/Runtime/SandboxSnapshot.php"/>
+        <file name="tests/Fixture/Runtime/RequestSandbox.php"/>
+    </stubs>
+
+    <issueHandlers>
+        <!--
+            Tool limitation (Psalm 6.19): PHP 8.4 interface properties
+            (TenancyException::$errorCode, kariricode/database's
+            Connection::$platform) are not modelled. PHP enforces them on
+            every implementation, PHPStan checks them, and the suites read
+            each one. Same handler as kariricode/validator,
+            kariricode/sanitizer, kariricode/transformer,
+            kariricode/serializer, kariricode/normalizer and
+            kariricode/mapper.
+        -->
+        <NoInterfaceProperties errorLevel="suppress"/>
+    </issueHandlers>
+</psalm>
