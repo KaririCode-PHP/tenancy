@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Tenancy\Resolver;
+
+use KaririCode\Tenancy\Contract\TenantResolver;
+use KaririCode\Tenancy\Enum\ResolutionStrategy;
+use KaririCode\Tenancy\Exception\ConfigurationException;
+use KaririCode\Tenancy\ValueObject\ResolutionResult;
+use Psr\Http\Message\ServerRequestInterface;
+
+// ── Resolver: HeaderTenantResolver ───────────────────────────────────
+// Reads the tenant id from a request header.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Takes the raw tenant identifier from one header, `X-Tenant-ID` by
+ * default. A request that carries the header more than once is ambiguous
+ * (a proxy may have appended its own value after the client's), so it is
+ * not resolved rather than letting the first value win.
+ *
+ * Preconditions: the header name is not empty, or the constructor throws
+ * ConfigurationException (9240); header names are case-insensitive
+ * (PSR-7).
+ *
+ * Thread-safety: immutable and shared.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     (new HeaderTenantResolver('X-Workspace'))->resolve($request)->rawTenantId;
+ *
+ * References: ADR-002; RFC 9110 §5.3 (field order and combination).
+ *
+ * @see https://www.rfc-editor.org/rfc/rfc9110#section-5.3
+ */
+final readonly class HeaderTenantResolver implements TenantResolver
+{
+    /** @throws ConfigurationException 9240 for an empty header name */
+    public function __construct(private string $headerName = 'X-Tenant-ID')
+    {
+        if (trim($headerName) === '') {
+            throw ConfigurationException::invalidOption('header', 'must not be empty');
+        }
+    }
+
+    #[\Override]
+    public function resolve(ServerRequestInterface $request): ResolutionResult
+    {
+        $values = $request->getHeader($this->headerName);
+        $raw = trim($values[0] ?? '');
+
+        return match (true) {
+            $values === [] => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} absent"),
+            count($values) > 1 => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} sent more than once"),
+            $raw === '' => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} empty"),
+            default => ResolutionResult::found(rawTenantId: $raw, strategy: ResolutionStrategy::Header, trace: "header {$this->headerName}"),
+        };
+    }
+
+    #[\Override]
+    public function name(): string
+    {
+        return "header({$this->headerName})";
+    }
+}

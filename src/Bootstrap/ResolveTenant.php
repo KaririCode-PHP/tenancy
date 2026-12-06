@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Tenancy\Bootstrap;
+
+use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
+use KaririCode\Tenancy\Contract\TenantLoader;
+use KaririCode\Tenancy\Contract\TenantResolver;
+use KaririCode\Tenancy\Enum\ResolutionStrategy;
+use KaririCode\Tenancy\Exception\TenantLifecycleException;
+use KaririCode\Tenancy\Exception\TenantLoaderException;
+use KaririCode\Tenancy\Exception\TenantNotActiveException;
+use KaririCode\Tenancy\Exception\TenantNotFoundException;
+use KaririCode\Tenancy\Exception\TenantResolutionException;
+use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\ValueObject\TenantContext;
+use KaririCode\Tenancy\ValueObject\TenantId;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+
+// ── Bootstrap: ResolveTenant ─────────────────────────────────────────
+// Identifies, loads, checks and binds the tenant of a request.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Turns a request into a bound tenant, in five steps:
+ *
+ *   1. the resolver chain finds a raw identifier (9201 when none does);
+ *   2. the identifier becomes a TenantId: through the identifier mapper
+ *      when there is one (9202 when it matches no tenant), otherwise as a
+ *      canonical UUID (9200);
+ *   3. the loader reads the tenant (9202 when it does not exist);
+ *   4. the context must be the one asked for (9231) and active (9203);
+ *   5. TenantRegistry::set() binds it and activates the hooks (9211,
+ *      9212).
+ *
+ * Nothing is bound when a step fails. Identifying the tenant does not
+ * authorize the caller: the application checks that the authenticated
+ * principal belongs to the tenant (SPEC-001 §9.3).
+ *
+ * Preconditions: the loader returns the context of the id it receives.
+ *
+ * Thread-safety: immutable and shared; per-request state lives in the
+ * registry's ContextStorage.
+ *
+ * Side effects: binds the tenant in the registry and logs it at info
+ * level.
+ *
+ * Example:
+ *
+ *     $resolveTenant = new ResolveTenant($chain, $registry, $tenantStore, identifierMapper: $slugs);
+ *     $context = $resolveTenant->bootstrap($request); // usually through TenantMiddleware
+ *
+ * References: ADR-002; ADR-004; SPEC-001 §5.
+ */
+final readonly class ResolveTenant
+{
+    public function __construct(
+        private TenantResolver $resolver,
+        private TenantRegistry $registry,
+        private TenantLoader $loader,
+        private ?TenantIdentifierMapper $identifierMapper = null,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
+
+    /**
+     * @throws TenantResolutionException 9200, 9201
+     * @throws TenantNotFoundException 9202
+     * @throws TenantNotActiveException 9203
+     * @throws TenantLoaderException 9231
+     * @throws TenantLifecycleException 9211, 9212
+     */
+    public function bootstrap(ServerRequestInterface $request): TenantContext
+    {
+        $result = $this->resolver->resolve($request);
+        $raw = $result->rawTenantId ?? throw TenantResolutionException::notResolved($result->trace);
+        $id = $this->tenantId($raw, $result->strategy);
+        $context = $this->loader->find($id) ?? throw TenantNotFoundException::forId($id);
+
+        if (!$context->id->equals($id)) {
+            throw TenantLoaderException::contextMismatch(resolved: $id, loaded: $context->id);
+        }
+
+        if (!$context->isActive()) {
+            throw TenantNotActiveException::forTenant($id, $context->status);
+        }
+
+        $this->registry->set($context);
+        $this->logger->info('Tenant bound', ['tenant_id' => $id->value, 'tenant_name' => $context->name, 'strategy' => $result->strategy->value]);
+
+        return $context;
+    }
+
+    private function tenantId(string $raw, ResolutionStrategy $strategy): TenantId
+    {
+        return $this->identifierMapper === null
+            ? TenantId::fromString($raw)
+            : $this->identifierMapper->find($raw, $strategy) ?? throw TenantNotFoundException::forIdentifier($strategy);
+    }
+}

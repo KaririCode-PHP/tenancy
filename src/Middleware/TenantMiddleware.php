@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Tenancy\Middleware;
+
+use KaririCode\Tenancy\Bootstrap\ResolveTenant;
+use KaririCode\Tenancy\Exception\TenancyCode;
+use KaririCode\Tenancy\Exception\TenancyException;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
+use Psr\Log\NullLogger;
+
+// ── Middleware: TenantMiddleware ─────────────────────────────────────
+// Binds the tenant of each request before the handler runs.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Runs ResolveTenant for every request and hands the request on only once
+ * a tenant is bound. A request whose tenant cannot be bound is answered
+ * here with an RFC 9457 problem document:
+ *
+ *   9200, 9201  400  The tenant could not be identified from the request.
+ *   9202        404  The tenant was not found.
+ *   9203        403  The tenant is not active.
+ *   any other   500  The request could not be processed.
+ *
+ * The document carries the status, a fixed title and detail, and the code
+ * (`TN_9201`); the exception, with its resolver trace and tenant id, goes
+ * to the PSR-3 log only (OWASP ASVS 5.0 V16.5.1, CWE-209). The tenant is
+ * not released when the handler returns, because a streamed response body
+ * may still read through the bridges; the worker sandbox releases it after
+ * the response (ADR-001).
+ *
+ * Preconditions: other exceptions (a loader that cannot reach the tenant
+ * store) propagate to the application's error handler.
+ *
+ * Thread-safety: immutable and shared.
+ *
+ * Side effects: binds the tenant (through ResolveTenant); logs each
+ * rejection, at warning level for 4xx and error level for 500.
+ *
+ * Example:
+ *
+ *     $pipeline->pipe(new TenantMiddleware($resolveTenant, $responseFactory, $logger));
+ *
+ * References: ADR-008; SPEC-001 §4.1; PSR-15; RFC 9457.
+ *
+ * @see https://www.rfc-editor.org/rfc/rfc9457
+ */
+final readonly class TenantMiddleware implements MiddlewareInterface
+{
+    public function __construct(
+        private ResolveTenant $resolveTenant,
+        private ResponseFactoryInterface $responseFactory,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
+
+    #[\Override]
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        try {
+            $this->resolveTenant->bootstrap($request);
+        } catch (TenancyException $error) {
+            return $this->reject($error);
+        }
+
+        return $handler->handle($request);
+    }
+
+    private function reject(TenancyException $error): ResponseInterface
+    {
+        [$status, $title, $detail] = match ($error->errorCode) {
+            TenancyCode::InvalidTenantId, TenancyCode::TenantNotResolved => [400, 'Bad Request', 'The tenant could not be identified from the request.'],
+            TenancyCode::TenantNotFound => [404, 'Not Found', 'The tenant was not found.'],
+            TenancyCode::TenantNotActive => [403, 'Forbidden', 'The tenant is not active.'],
+            default => [500, 'Internal Server Error', 'The request could not be processed.'],
+        };
+        $code = $error->errorCode::prefix() . '_' . $error->errorCode->value;
+
+        $this->logger->log(
+            level: $status === 500 ? LogLevel::ERROR : LogLevel::WARNING,
+            message: 'Tenant request rejected',
+            context: ['code' => $code, 'status' => $status, 'exception' => $error],
+        );
+
+        $response = $this->responseFactory->createResponse($status)->withHeader('Content-Type', 'application/problem+json');
+        $response->getBody()->write(json_encode(
+            ['type' => 'about:blank', 'title' => $title, 'status' => $status, 'detail' => $detail, 'code' => $code],
+            JSON_THROW_ON_ERROR,
+        ));
+
+        return $response;
+    }
+}

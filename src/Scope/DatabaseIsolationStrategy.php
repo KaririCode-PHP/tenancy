@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Tenancy\Scope;
+
+// ── Scope: DatabaseIsolationStrategy ─────────────────────────────────
+// How the database keeps one tenant's rows away from another's.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Chooses the isolation DatabaseScope expresses: a PostgreSQL schema per
+ * tenant reached through search_path, shared tables guarded by PostgreSQL
+ * row-level security policies that read a session parameter, or a
+ * `tenant_id = ?` condition the query layer adds to every statement,
+ * which works on any database.
+ *
+ * ARFA 1.3 E-003: backed because the values are those of the `strategy`
+ * option.
+ *
+ * Preconditions: none; the cases are constants.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     new DatabaseScope(DatabaseIsolationStrategy::RlsParameter);
+ *
+ * References: ADR-003; ADR-010; PostgreSQL 16, §5.9 (schemas) and §5.8
+ * (row security policies).
+ *
+ * @see https://www.postgresql.org/docs/16/ddl-rowsecurity.html
+ */
+enum DatabaseIsolationStrategy: string
+{
+    /** One schema per tenant, provisioned at onboarding; PostgreSQL. */
+    case SchemaSearchPath = 'schema_search_path';
+
+    /** Shared tables with row-level security policies on every tenant table; PostgreSQL. */
+    case RlsParameter = 'rls_parameter';
+
+    /** A tenant_id column on every table and a WHERE condition on every query; any database. */
+    case QueryCondition = 'query_condition';
+}

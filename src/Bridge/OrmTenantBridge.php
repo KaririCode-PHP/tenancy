@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Tenancy\Bridge;
+
+use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Scope\DatabaseScope;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+
+// ── Bridge: OrmTenantBridge ──────────────────────────────────────────
+// What a query layer needs to keep each query inside the tenant.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Gives a query layer (kariricode/orm or any other) the two things it
+ * needs per query, for the tenant bound in the registry, without naming a
+ * type of that layer:
+ *
+ *   isolationStatement()  the statement to run first, inside each
+ *                         transaction (SchemaSearchPath, RlsParameter);
+ *   tenantIdForQuery()    the value of the `tenant_id = ?` condition
+ *                         (QueryCondition).
+ *
+ * Both are null when no tenant is bound, so landlord queries never get
+ * the previous tenant's schema, and when the strategy does not use them.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable and shared; the tenant comes from the
+ * registry's ContextStorage on every call.
+ *
+ * Side effects: isolationStatement() logs the statement at debug level.
+ *
+ * Example:
+ *
+ *     $sql = $bridge->isolationStatement(); // SET LOCAL app.tenant_id = '…', or null
+ *     $tenantId = $bridge->tenantIdForQuery(); // for WHERE tenant_id = ?, or null
+ *
+ * References: ADR-003; ADR-010.
+ */
+final readonly class OrmTenantBridge
+{
+    public function __construct(
+        private DatabaseScope $scope,
+        private TenantRegistry $registry,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
+
+    public function isolationStatement(): ?string
+    {
+        $tenant = $this->registry->currentOrNull();
+        $sql = $tenant === null ? null : $this->scope->isolationSql($tenant);
+
+        if ($tenant !== null && $sql !== null) {
+            $this->logger->debug('Tenant isolation statement', ['sql' => $sql, 'strategy' => $this->scope->strategy->value, 'tenant_id' => $tenant->id->value]);
+        }
+
+        return $sql;
+    }
+
+    public function tenantIdForQuery(): ?string
+    {
+        return $this->scope->strategy === DatabaseIsolationStrategy::QueryCondition
+            ? $this->registry->currentOrNull()?->id->value
+            : null;
+    }
+}
