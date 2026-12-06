@@ -1,0 +1,167 @@
+# Changelog
+
+All notable changes to `kariricode/tenancy` are documented here. The
+format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [4.2.0] - 2026-12-06
+
+The first tagged release. Nothing was tagged or published on Packagist
+before and the repository had no commits; the earlier code exists in two
+component tarballs: 4.0.1 (2026-09-29), the hardened line this release
+is built on, and the 4.1.0 draft (March 2026, versioned in October),
+which added `DatabaseConnectionBridge` to the unhardened 4.0.0 design.
+4.2.0 takes the 4.0.1 design, ports that bridge as a lifecycle hook and
+brings both to Spec V4.3.3, so its number follows both. The notes below
+compare with the tarballs, for anyone who used them; every fix was
+reproduced on the tarball's code first.
+
+### Spec V4.3.3 conformance (2026-12-06)
+
+**Breaking** (against the 4.0.1 tarball)
+
+- Requires `kariricode/contract` ^2.12 and `kariricode/exception`
+  ^2.0.2, and no longer `psr/container`; `kariricode/database` ^4.4 and
+  `kariricode/runtime` ^4.0.5 are suggested.
+- Exceptions are built on kariricode/exception, each in one
+  kariricode/contract family, with codes `[TN_9200]` to `[TN_9242]`:
+  `TenancyException` is the marker interface, and the concrete
+  exceptions are `TenantResolutionException` (9200, 9201, Protocol),
+  `TenantNotFoundException` (9202), `TenantNotActiveException` (9203,
+  Validation), `TenantLifecycleException` (9210–9212, with `$failures`),
+  `UnsupportedSubjectException` (9220), `InvalidCacheKeyException`
+  (9221), `InvalidTenantContextException` (9222, 9223, new),
+  `TenantLoaderException` (9231) and `ConfigurationException`
+  (9240–9242). 9230 is no longer used. No SPL exception is thrown
+  (ADR-008).
+- The request's tenant lives in the kariricode/contract
+  `ContextStorage` (slot `CurrentTenant`): `new TenantRegistry($storage,
+  hooks: [...])`, with a `ProcessContextStorage` when none is given.
+  Hooks are constructor arguments; `addLifecycleHook()` is gone. New
+  `TenantRegistry::run()` binds a tenant for one unit of work and
+  restores the previous binding (ADR-009, ADR-005).
+- The loader and the identifier mapper are contracts,
+  `TenantLoader::find(TenantId): ?TenantContext` and
+  `TenantIdentifierMapper::find(string, ResolutionStrategy): ?TenantId`,
+  given to `ResolveTenant`'s constructor; `withLoader()` and
+  `withIdentifierMapper()` are gone. `bootstrap()` takes a request (no
+  null) and returns the bound context (ADR-004).
+- `ChainTenantResolver` takes its resolvers in the constructor and
+  refuses an empty list; `add()`, `fromResolvers()` and `count()` are
+  gone. `ResolutionResult::tenantId()` is gone (ADR-002).
+- `TenancyServiceProvider` implements kariricode/contract's
+  `ServiceProvider` and takes a `TenancyConfiguration`, read with
+  `TenancyConfiguration::fromConfig()`; it no longer reads the
+  configurator or the container's `config` entry, and the `jwt` alias is
+  not accepted (ADR-007).
+- `DatabaseScope` exposes `$strategy` and `$rlsParameter`;
+  `isolationSql()` returns null for `QueryCondition` instead of
+  throwing; new `searchPathSql()`. The parameter must be a two-part
+  custom parameter.
+- `TenantMiddleware` answers with an RFC 9457 problem document
+  (`application/problem+json`, `code` such as `TN_9201`) instead of
+  `{"error", "code", "message"}`.
+- Resolver, scope and context constructors check their arguments: empty
+  header or claim names, a base domain of no labels, a path index out of
+  range, a cache separator outside the PSR-16 safe characters (9240),
+  schema names and cache prefixes that cannot isolate (9222, 9223).
+
+**Breaking** (against the 4.1.0 draft)
+
+- `TenantAware` and `DatabaseConnectionBridge` are replaced by
+  `TenantLifecycleHook` and `DatabaseConnectionHook`, typed against
+  kariricode/database's `Connection`, which sets the session for the
+  tenant and resets it on release (ADR-010).
+  `DatabaseScope::isolationSqlWithBindings()` is gone.
+
+**Fixed**
+
+- The provider never wired a loader: every request through the
+  container's `TenantMiddleware` failed with 9230 (500) unless code
+  changed the shared `ResolveTenant` (4.0.1).
+- An unknown configuration option was ignored, so a misspelled
+  `stategy` left `schema_search_path` in place (4.0.1).
+- A schema name over 63 bytes was accepted; PostgreSQL cuts it, and two
+  tenants whose names share 63 bytes would share a schema (4.0.1;
+  checked on PostgreSQL 16).
+- A tenant header sent twice resolved to its first value, which a proxy
+  appending its own value could not override (4.0.1).
+- The bearer scheme was matched case-sensitively, so `bearer` tokens
+  were not resolved; a JSON list payload was read as claims (4.0.1).
+- `example.com.`, a fully qualified host, resolved the label `example`,
+  and `SubdomainTenantResolver(0)` resolved any apex label (4.0.1).
+- The parameter name check accepted a trailing newline and one-part
+  names, which PostgreSQL rejects unless they are built-in parameters
+  (4.0.1).
+- `DatabaseConnectionBridge` set the row-level security parameter with
+  `set_config(…, true)`, which outside a transaction is gone before the
+  next statement, so the policies saw no tenant (4.1.0; checked on
+  PostgreSQL 16).
+- `DatabaseConnectionBridge::reapplyIsolation()` applied the previous
+  tenant after the registry was cleared, from the copy it kept (4.1.0).
+
+**Security**
+
+- `DatabaseConnectionHook` resets the session when the tenant is
+  released (`RESET search_path`, or the parameter emptied), so a pooled
+  connection never carries a tenant into the next request; the 4.1.0
+  bridge never reset it.
+- Exception messages and resolution traces no longer repeat request
+  values: 9200 quoted the raw header value, so a credential sent in the
+  tenant header by mistake reached the logs, and 9201 quoted hosts and
+  paths (OWASP ASVS 5.0 V16.2.5, CWE-532).
+- Hooks activated for a tenant are deactivated on the next `set()` or
+  `clear()` even when the ContextStorage was cleared from outside (a
+  queue between jobs).
+- The registry, the resolver chain and `ResolveTenant` no longer change
+  after construction (Spec V4.3.3 §12).
+
+**Added**
+
+- `Contract\TenantLoader`, `Contract\TenantIdentifierMapper`,
+  `ValueObject\CurrentTenant`, `Registry\ProcessContextStorage`,
+  `Configuration\TenancyConfiguration`, `Bridge\DatabaseConnectionHook`,
+  `TenantRegistry::run()`, `DatabaseScope::searchPathSql()`,
+  `TenantContext::MAX_SCHEMA_NAME_BYTES`.
+- Quality gates through KaririCode Devkit 1.3.1 (ADR-011): PHPStan max
+  on `src` and `tests`, Psalm level 1, PER-CS, complexity budgets,
+  unit, integration and conformance suites, mutation testing, security
+  and SBOM; CI on PHP 8.4 and 8.5. The QA tools left `require-dev`,
+  which keeps only kariricode/database and nyholm/psr7, the packages
+  the suites run against.
+- ADR-008 to ADR-011; ADR-001 to ADR-007 amended; SPEC-001 rewritten;
+  SECURITY.md, CONTRIBUTING.md and the QD-V433 quality record.
+
+## [4.1.0] - 2026-10-04
+
+The deep-reviewed 4.0.0 design with `DatabaseConnectionBridge` and
+`DatabaseScope::isolationSqlWithBindings()` added (March 2026) and the
+version set to 4.1.0 (October 2026); a component tarball, never tagged
+or published. It kept `TenantAware`.
+
+## [4.0.1] - 2026-09-29
+
+Pre-release hardening of the 4.0.0 draft, in the 4.0.1 tarball; never
+tagged or published. `TenantAware` was replaced by
+`TenantLifecycleHook` on the registry, with rollback on a failed
+activation (TN-9211) and every hook run on release (TN-9212); the
+cache's `clear()` failed closed in tenant scope; invalid configuration
+failed the boot (TN-9240); the configuration was read from the
+configurator, then the `config` entry. Fixed: a duck-typed sandbox
+service crashed the worker at boot (now `RuntimeSandboxAdapter`);
+bridges kept the previous tenant, leaking it into the next request in
+worker mode; `getMultiple()` returned prefixed keys and dropped missing
+ones; the `:` separator PSR-16 reserves; slug strategies always failed
+(now an identifier mapper); a loader's context for another tenant was
+bound (TN-9231); PSR packages used directly were missing from
+`require`; resolver order and names were ignored or dropped; error
+bodies exposed resolver traces and tenant data; the parameter name was
+not validated; IP hosts resolved as tenants; `metaValue()` replaced a
+stored null; illegal `setMultiple()` keys were cast; about 40 PHPStan
+max errors.
+
+## [4.0.0] - 2026-03-08
+
+The initial V4 draft, in a component tarball; never tagged or published.

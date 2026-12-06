@@ -1,0 +1,357 @@
+# KaririCode Tenancy
+
+[![CI](https://github.com/KaririCode-PHP/tenancy/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/tenancy/actions/workflows/ci.yml)
+![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4)
+![ARFA 1.3 level 1](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+
+Multi-tenancy for PHP 8.4. Each request's tenant is found in a header,
+a bearer token claim, the subdomain or the path, through a chain whose
+order you choose. It is bound in the kariricode/contract
+`ContextStorage`, so each request, coroutine or fiber sees its own, and
+released after the request. Lifecycle hooks follow every switch and roll
+back when one fails. PostgreSQL connections are confined to the tenant's
+schema or row-level security parameter, PSR-16 caches to its keyspace,
+and PSR-3 log entries carry it. A PSR-15 middleware answers requests
+whose tenant cannot be bound, and a service provider wires everything.
+Part of the KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
+
+## 1. Features
+
+- **Resolvers in a chain**: header, JWT claim, subdomain and path
+  prefix, in the order you choose; the first that finds a tenant wins,
+  and a miss explains itself without repeating request data (ADR-002).
+- **Ids or slugs**: tenant ids are canonical UUIDs; a mapper turns
+  subdomain labels and path slugs into ids (ADR-004).
+- **Bound per request**: the tenant lives in the `ContextStorage`, and
+  the bridges read it on every call (ADR-009).
+- **Lifecycle hooks**: activated in order and deactivated in reverse on
+  every switch, from the middleware, the worker sandbox or a job; a
+  failure rolls back and binds nothing (ADR-005).
+- **Database isolation**: a schema per tenant (`search_path`) or shared
+  tables with row-level security, set on the session by
+  `DatabaseConnectionHook` for kariricode/database connections and reset
+  on release; or a `tenant_id = ?` condition for any database (ADR-010).
+- **Cache and log isolation**: a PSR-16 decorator that keeps each tenant
+  in its keyspace and refuses to flush them all, and a PSR-3 decorator
+  that tags entries (ADR-003, ADR-006).
+- **Worker mode**: the tenant is released after every request of a
+  kariricode/runtime worker, and nothing carries over (ADR-001).
+- **Fails closed**: an unknown option fails the boot, a loader that
+  returns another tenant binds nothing, errors reach clients as fixed
+  problem documents.
+
+## 2. Installation
+
+```bash
+composer require kariricode/tenancy
+composer require kariricode/database   # for DatabaseConnectionHook
+```
+
+PHP 8.4 or later. kariricode/runtime, when installed, releases the
+tenant after each request of a persistent worker.
+
+## 3. Quick Start
+
+The application tells the package how to find a tenant by id:
+
+```php
+use KaririCode\Tenancy\Contract\TenantLoader;
+use KaririCode\Tenancy\Enum\TenantStatus;
+use KaririCode\Tenancy\ValueObject\TenantContext;
+use KaririCode\Tenancy\ValueObject\TenantId;
+
+final readonly class TenantStore implements TenantLoader
+{
+    public function __construct(private TenantRows $rows) {}
+
+    public function find(TenantId $id): ?TenantContext
+    {
+        $row = $this->rows->byId($id->value);
+
+        return $row === null ? null : TenantContext::forTenant($id, $row['name'], TenantStatus::from($row['status']), $row['schema']);
+    }
+}
+```
+
+Then each request is resolved, checked and bound:
+
+```php
+use KaririCode\Tenancy\Bootstrap\ResolveTenant;
+use KaririCode\Tenancy\Middleware\TenantMiddleware;
+use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\Resolver\ChainTenantResolver;
+use KaririCode\Tenancy\Resolver\HeaderTenantResolver;
+use KaririCode\Tenancy\Resolver\JwtClaimTenantResolver;
+
+$registry = new TenantRegistry();   // or new TenantRegistry($runtimeContextStorage)
+$resolveTenant = new ResolveTenant(
+    new ChainTenantResolver([new JwtClaimTenantResolver(), new HeaderTenantResolver()]),
+    $registry,
+    new TenantStore($rows),
+);
+
+$pipeline->pipe(new TenantMiddleware($resolveTenant, $responseFactory, $logger));
+
+// anywhere in the request:
+$registry->current()->name;   // 'Acme Corp'
+```
+
+Identifying the tenant does not authorize the caller: check that the
+authenticated principal belongs to it (SPEC-001 §9.3).
+
+## 4. Resolving the Tenant
+
+| Resolver | Reads | Yields |
+|---|---|---|
+| `HeaderTenantResolver` | one header, `X-Tenant-ID` by default; a header sent twice is not resolved | an id |
+| `JwtClaimTenantResolver` | a claim of the `Authorization: Bearer` token, `tenant_id` by default, decoded after the authentication layer verified the signature | an id |
+| `SubdomainTenantResolver` | the first label of the host beyond the base domain (2 labels by default, 3 for `*.example.com.br`); IP hosts never | a slug |
+| `PathPrefixTenantResolver` | a path segment, `/tenants/{id}` by default | a slug or an id |
+| `ChainTenantResolver` | each resolver in order; the first found result wins | — |
+
+Without a mapper, the raw value must be a canonical UUID. Slugs need a
+`TenantIdentifierMapper`, which decides for every strategy and returns
+null for an unknown identifier:
+
+```php
+use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
+use KaririCode\Tenancy\Enum\ResolutionStrategy;
+
+final readonly class SlugMapper implements TenantIdentifierMapper
+{
+    public function __construct(private TenantRows $rows) {}
+
+    public function find(string $identifier, ResolutionStrategy $strategy): ?TenantId
+    {
+        $id = match ($strategy) {
+            ResolutionStrategy::Subdomain, ResolutionStrategy::PathPrefix => $this->rows->idForSlug($identifier),
+            default => $identifier,
+        };
+
+        return $id === null ? null : TenantId::fromString($id);
+    }
+}
+
+$resolveTenant = new ResolveTenant(new ChainTenantResolver([new SubdomainTenantResolver()]), $registry, new TenantStore($rows), new SlugMapper($rows));
+```
+
+The loader must return the context of the id it receives; a context of
+another tenant is refused (9231) and nothing is bound.
+
+## 5. The Registry and Lifecycle Hooks
+
+`TenantRegistry` binds and releases the tenant. Services that follow
+switches implement `TenantLifecycleHook`; the registry calls them on
+every transition, whoever drives it:
+
+```php
+use KaririCode\Tenancy\Contract\TenantLifecycleHook;
+
+final readonly class SearchIndexHook implements TenantLifecycleHook
+{
+    public function __construct(private SearchClient $search) {}
+
+    public function onTenantActivated(TenantContext $context): void
+    {
+        $this->search->useIndex('tenant_' . $context->id->value);
+    }
+
+    public function onTenantDeactivated(TenantContext $previous): void
+    {
+        $this->search->useIndex(null);
+    }
+}
+
+$registry = new TenantRegistry($contextStorage, hooks: [$connectionHook, new SearchIndexHook($search)]);
+```
+
+Activation runs in order; if a hook fails, the hooks already activated
+are deactivated in reverse and nothing is bound (9211). Release runs
+every hook in reverse even when some fail, and nothing stays bound
+(9212: recycle the worker). Jobs and commands bind a tenant for their
+work with `run()`, which restores the previous binding afterwards, also
+when the work throws:
+
+```php
+$registry->run($tenant, static fn(TenantContext $tenant): int => $job->handle());
+```
+
+Hooks change process-wide resources (a pooled connection's session), so
+they assume one request at a time per process, as kariricode/runtime
+serves them.
+
+## 6. Database Isolation
+
+| Strategy | Isolation | Database |
+|---|---|---|
+| `SchemaSearchPath` | one schema per tenant: `SET search_path TO "{schema}"`, the name quoted | PostgreSQL |
+| `RlsParameter` | shared tables with row-level security policies that read `app.tenant_id` | PostgreSQL |
+| `QueryCondition` | a `tenant_id` column and `WHERE tenant_id = ?` on every query | any |
+
+`DatabaseConnectionHook` sets the session of a kariricode/database
+connection when a tenant is activated and resets it on release, so a
+pooled connection never carries a tenant into the next request:
+
+```php
+use KaririCode\Tenancy\Bridge\DatabaseConnectionHook;
+use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Scope\DatabaseScope;
+
+$hook = new DatabaseConnectionHook($connection, new DatabaseScope(DatabaseIsolationStrategy::RlsParameter));
+// activation: SELECT set_config('app.tenant_id', '{id}', false), bound
+// release:    SELECT set_config('app.tenant_id', '', false)
+```
+
+```sql
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON orders USING (tenant_id::text = current_setting('app.tenant_id', true));
+```
+
+After the release the parameter is empty and the policy matches no
+tenant. After a reconnect, activate again with the current tenant
+(`$hook->onTenantActivated($registry->current())`), or let
+kariricode/database's `TenancyMiddleware` set the search path when the
+session opens (it adds `public` to it). With a transaction-mode pooler,
+sessions are shared: run `OrmTenantBridge::isolationStatement()` (`SET
+LOCAL …`) first in each transaction instead. For `QueryCondition`,
+`OrmTenantBridge::tenantIdForQuery()` gives the value of the condition.
+
+`TenantContext` refuses schema names PostgreSQL would cut (over 63
+bytes), which could give two tenants one schema.
+
+## 7. Cache and Log Isolation
+
+```php
+use KaririCode\Tenancy\Bridge\CacheTenantBridge;
+use KaririCode\Tenancy\Bridge\LogTenantBridge;
+use KaririCode\Tenancy\Scope\CacheScope;
+use KaririCode\Tenancy\Scope\LogScope;
+
+$cache = new CacheTenantBridge($psr16, new CacheScope(), $registry);
+$cache->set('plan', 'enterprise');   // inner key 't_{id}.plan'
+
+$log = new LogTenantBridge($psr3, new LogScope(), $registry);
+$log->info('Invoice issued', ['invoice' => 42]);   // + tenant_id, tenant_name
+```
+
+Both read the registry on every call: with no tenant bound, keys and
+entries pass unchanged. `getMultiple()` answers every key under your
+own key. `clear()` with a tenant bound returns false and logs a
+warning instead of evicting every tenant (PSR-16 cannot flush one
+prefix); landlord code flushes the store. Inject the bridges by class:
+binding `CacheInterface` or `LoggerInterface` to them would wrap them in
+themselves.
+
+## 8. Worker Mode
+
+With kariricode/runtime installed and its `RequestSandbox` bound,
+`TenancyServiceProvider::boot()` registers `RuntimeSandboxAdapter`: the
+sandbox releases the tenant after every request, which deactivates the
+hooks, and the bridges keep no copy, so the next request starts with no
+tenant. Other worker loops call `RuntimeTenantBridge::snapshot()` before
+a request and `restore()` after it. The middleware leaves the tenant
+bound when the handler returns, because a streamed body may still read
+through the bridges.
+
+## 9. Middleware and Errors
+
+`TenantMiddleware` hands the request on once a tenant is bound and
+answers otherwise with an RFC 9457 problem document; the exception goes
+to the PSR-3 log, never to the client:
+
+```json
+{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "The tenant was not found.", "code": "TN_9202"}
+```
+
+Every exception implements `TenancyException`, carries a code from TN
+9200–9299 and belongs to one kariricode/contract family:
+
+| Code | Exception | Family | HTTP |
+|---|---|---|---|
+| 9200, 9201 | `TenantResolutionException` (not a UUID, no tenant in the request) | Protocol | 400 |
+| 9202 | `TenantNotFoundException` | NotFound | 404 |
+| 9203 | `TenantNotActiveException` | Validation | 403 |
+| 9210–9212 | `TenantLifecycleException` (no tenant bound, a hook failed) | Runtime | 500 |
+| 9220 | `UnsupportedSubjectException` | Validation | — |
+| 9221 | `InvalidCacheKeyException` (also PSR-16's `InvalidArgumentException`) | Validation | — |
+| 9222, 9223 | `InvalidTenantContextException` (schema name, cache prefix) | Validation | — |
+| 9231 | `TenantLoaderException` (another tenant's context) | Runtime | 500 |
+| 9240–9242 | `ConfigurationException` (option, binding, boot order) | Configuration | — |
+
+Messages name tenant ids, statuses, options and types, never request
+values.
+
+## 10. Service Provider and Configuration
+
+```php
+use KaririCode\Tenancy\Configuration\TenancyConfiguration;
+use KaririCode\Tenancy\Provider\TenancyServiceProvider;
+
+$container->bind(TenantLoader::class, static fn(): TenantLoader => new TenantStore($rows), singleton: true);
+
+$provider = new TenancyServiceProvider(TenancyConfiguration::fromConfig([
+    'strategy' => 'rls_parameter',
+    'resolvers' => ['jwt_claim', 'header'],
+    'hooks' => [DatabaseConnectionHook::class],
+]));
+$provider->register($container);
+$provider->boot();
+```
+
+| Option | Default | Values |
+|---|---|---|
+| `strategy` | `schema_search_path` | `rls_parameter`, `query_condition` |
+| `rls_parameter` | `app.tenant_id` | a two-part custom PostgreSQL parameter |
+| `resolvers` | `['jwt_claim', 'header']` | also `subdomain`, `path_prefix`, in chain order |
+| `header` | `X-Tenant-ID` | |
+| `jwt_claim` | `tenant_id` | |
+| `subdomain_base_parts` | `2` | 1 or more |
+| `path_segment` | `2` | 1 or more; 2 or more with a prefix |
+| `path_prefix` | `tenants` | null disables the check |
+| `hooks` | `[]` | container ids of `TenantLifecycleHook` services |
+
+`fromConfig()` refuses an unknown option or a wrong type, and `boot()`
+builds the registry, its hooks and the resolver chain, so a mistake
+fails the boot, not the first request (9240, 9241). The provider binds
+the registry, the scopes, the chain, `ResolveTenant`, the middleware,
+the bridges and `DatabaseConnectionHook`; it takes the container's
+`ContextStorage`, PSR-3 logger, PSR-16 cache, PSR-17 response factory,
+kariricode/database `Connection` and `TenantIdentifierMapper` when it
+has them. SPEC-001 §7 is the full reference.
+
+## 11. Security
+
+Resolution identifies the tenant; the application authorizes the
+principal and verifies the token's signature. See
+[SECURITY.md](SECURITY.md) for the threat model and the ASVS 5.0
+mapping, and SPEC-001 §9 for the fail-closed cases.
+
+## 12. Development
+
+The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with
+the configs committed at the root; there is no QA tool in `require-dev`
+(only kariricode/database and nyholm/psr7, which the suites run
+against), no Docker and no Makefile.
+
+```bash
+composer install     # the runtime and the packages the suites use, from composer.lock
+kcode init           # the toolchain pinned in devkit.php, into .kcode/
+composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
+composer security    # validate, audit of both locks, secret scan
+composer sbom        # CycloneDX 1.5 to sbom.cdx.json
+```
+
+| Gate | Result |
+|---|---|
+| Tests | unit, integration and conformance suites; 100 % of lines covered |
+| Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
+| Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
+| Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
+
+[CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
+in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
+
+## 13. License
+
+MIT — see [LICENSE](LICENSE).
