@@ -1,9 +1,12 @@
 # KaririCode Tenancy
 
 [![CI](https://github.com/KaririCode-PHP/tenancy/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/tenancy/actions/workflows/ci.yml)
-![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4)
-![ARFA 1.3 level 1](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)
-![License MIT](https://img.shields.io/badge/license-MIT-green)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+
+Resolves the tenant of each request and isolates its database connections, caches and logs.
 
 Multi-tenancy for PHP 8.4. Each request's tenant is found in a header,
 a bearer token claim, the subdomain or the path, through a chain whose
@@ -14,9 +17,29 @@ back when one fails. PostgreSQL connections are confined to the tenant's
 schema or row-level security parameter, PSR-16 caches to its keyspace,
 and PSR-3 log entries carry it. A PSR-15 middleware answers requests
 whose tenant cannot be bound, and a service provider wires everything.
-Part of the KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
 
-## 1. Features
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Resolving the tenant](#resolving-the-tenant)
+- [The registry and lifecycle hooks](#the-registry-and-lifecycle-hooks)
+- [Database isolation](#database-isolation)
+- [Cache and log isolation](#cache-and-log-isolation)
+- [Worker mode](#worker-mode)
+- [Middleware and errors](#middleware-and-errors)
+- [Service provider and configuration](#service-provider-and-configuration)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Features
 
 - **Resolvers in a chain**: header, JWT claim, subdomain and path
   prefix, in the order you choose; the first that finds a tenant wins,
@@ -41,17 +64,19 @@ Part of the KaririCode Framework; Spec V4.3.3, ARFA 1.3 level 1.
   returns another tenant binds nothing, errors reach clients as fixed
   problem documents.
 
-## 2. Installation
+## Requirements
+
+PHP 8.4 or later. kariricode/runtime, when installed, releases the
+tenant after each request of a persistent worker.
+
+## Installation
 
 ```bash
 composer require kariricode/tenancy
 composer require kariricode/database   # for DatabaseConnectionHook
 ```
 
-PHP 8.4 or later. kariricode/runtime, when installed, releases the
-tenant after each request of a persistent worker.
-
-## 3. Quick Start
+## Usage
 
 The application tells the package how to find a tenant by id:
 
@@ -100,7 +125,7 @@ $registry->current()->name;   // 'Acme Corp'
 Identifying the tenant does not authorize the caller: check that the
 authenticated principal belongs to it (SPEC-001 §9.3).
 
-## 4. Resolving the Tenant
+## Resolving the tenant
 
 | Resolver | Reads | Yields |
 |---|---|---|
@@ -139,7 +164,7 @@ $resolveTenant = new ResolveTenant(new ChainTenantResolver([new SubdomainTenantR
 The loader must return the context of the id it receives; a context of
 another tenant is refused (9231) and nothing is bound.
 
-## 5. The Registry and Lifecycle Hooks
+## The registry and lifecycle hooks
 
 `TenantRegistry` binds and releases the tenant. Services that follow
 switches implement `TenantLifecycleHook`; the registry calls them on
@@ -181,7 +206,7 @@ Hooks change process-wide resources (a pooled connection's session), so
 they assume one request at a time per process, as kariricode/runtime
 serves them.
 
-## 6. Database Isolation
+## Database isolation
 
 | Strategy | Isolation | Database |
 |---|---|---|
@@ -220,7 +245,7 @@ LOCAL …`) first in each transaction instead. For `QueryCondition`,
 `TenantContext` refuses schema names PostgreSQL would cut (over 63
 bytes), which could give two tenants one schema.
 
-## 7. Cache and Log Isolation
+## Cache and log isolation
 
 ```php
 use KaririCode\Tenancy\Bridge\CacheTenantBridge;
@@ -243,7 +268,7 @@ prefix); landlord code flushes the store. Inject the bridges by class:
 binding `CacheInterface` or `LoggerInterface` to them would wrap them in
 themselves.
 
-## 8. Worker Mode
+## Worker mode
 
 With kariricode/runtime installed and its `RequestSandbox` bound,
 `TenancyServiceProvider::boot()` registers `RuntimeSandboxAdapter`: the
@@ -254,7 +279,7 @@ a request and `restore()` after it. The middleware leaves the tenant
 bound when the handler returns, because a streamed body may still read
 through the bridges.
 
-## 9. Middleware and Errors
+## Middleware and errors
 
 `TenantMiddleware` hands the request on once a tenant is bound and
 answers otherwise with an RFC 9457 problem document; the exception goes
@@ -282,7 +307,7 @@ Every exception implements `TenancyException`, carries a code from TN
 Messages name tenant ids, statuses, options and types, never request
 values.
 
-## 10. Service Provider and Configuration
+## Service provider and configuration
 
 ```php
 use KaririCode\Tenancy\Configuration\TenancyConfiguration;
@@ -320,14 +345,19 @@ the bridges and `DatabaseConnectionHook`; it takes the container's
 kariricode/database `Connection` and `TenantIdentifierMapper` when it
 has them. SPEC-001 §7 is the full reference.
 
-## 11. Security
+## Conformance
 
-Resolution identifies the tenant; the application authorizes the
-principal and verifies the token's signature. See
-[SECURITY.md](SECURITY.md) for the threat model and the ASVS 5.0
-mapping, and SPEC-001 §9 for the fail-closed cases.
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | TN 9200–9299 |
 
-## 12. Development
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
 
 The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with
 the configs committed at the root; there is no QA tool in `require-dev`
@@ -352,6 +382,33 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
 in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
-## 13. License
+## Documentation
 
-MIT — see [LICENSE](LICENSE).
+- [SPEC-001: kariricode/tenancy 4.2.0](docs/spec/SPEC-001-tenancy.md)
+- [Architecture decision records](docs/adr) (11)
+- [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
+
+## Security
+
+Resolution identifies the tenant; the application authorizes the
+principal and verifies the token's signature. See
+[SECURITY.md](SECURITY.md) for the threat model and the ASVS 5.0
+mapping, and SPEC-001 §9 for the fail-closed cases.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/tenancy/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © KaririCode Framework
