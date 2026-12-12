@@ -32,6 +32,7 @@ whose tenant cannot be bound, and a service provider wires everything.
 - [Worker mode](#worker-mode)
 - [Middleware and errors](#middleware-and-errors)
 - [Service provider and configuration](#service-provider-and-configuration)
+- [Limits](#limits)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -359,6 +360,12 @@ the bridges and `DatabaseConnectionHook`; it takes the container's
 `ContextStorage`, PSR-3 logger, PSR-16 cache, PSR-17 response factory,
 kariricode/database `Connection` and `TenantIdentifierMapper` when it
 has them. SPEC-001 §7 is the full reference.
+
+## Limits
+
+- A tenant header sent more than once is not resolved: a proxy may append its value after the client's, and trusting the first would trust the client ([ADR-002](docs/adr/ADR-002-tenant-resolution-as-a-chain.md)).
+- `TenantMiddleware` does not release the tenant when the handler returns, so a streamed body can still read through the bridges; in worker mode the runtime's request sandbox releases it, and without kariricode/runtime the application must ([ADR-001](docs/adr/ADR-001-worker-mode-reset-through-the-runtime-sandbox.md)).
+- Database, cache and log isolation work through the scopes and bridges you wire; nothing isolates a service the bridges do not cover ([ADR-003](docs/adr/ADR-003-scopes-and-bridges.md)).
 
 ## Conformance
 
