@@ -103,6 +103,7 @@ final readonly class TenantStore implements TenantLoader
 Then each request is resolved, checked and bound:
 
 ```php
+// illustrative — TenantStore and $rows are your application's
 use KaririCode\Tenancy\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Middleware\TenantMiddleware;
 use KaririCode\Tenancy\Registry\TenantRegistry;
@@ -141,8 +142,13 @@ Without a mapper, the raw value must be a canonical UUID. Slugs need a
 null for an unknown identifier:
 
 ```php
+// illustrative — TenantRows, TenantStore and $registry are your application's
+use KaririCode\Tenancy\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
+use KaririCode\Tenancy\Resolver\ChainTenantResolver;
+use KaririCode\Tenancy\Resolver\SubdomainTenantResolver;
+use KaririCode\Tenancy\ValueObject\TenantId;
 
 final readonly class SlugMapper implements TenantIdentifierMapper
 {
@@ -172,7 +178,10 @@ switches implement `TenantLifecycleHook`; the registry calls them on
 every transition, whoever drives it:
 
 ```php
+// illustrative — SearchClient and the context storage are your application's
 use KaririCode\Tenancy\Contract\TenantLifecycleHook;
+use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\ValueObject\TenantContext;
 
 final readonly class SearchIndexHook implements TenantLifecycleHook
 {
@@ -200,6 +209,7 @@ work with `run()`, which restores the previous binding afterwards, also
 when the work throws:
 
 ```php
+// illustrative — $registry is the registry of the setup above
 $registry->run($tenant, static fn(TenantContext $tenant): int => $job->handle());
 ```
 
@@ -220,6 +230,7 @@ connection when a tenant is activated and resets it on release, so a
 pooled connection never carries a tenant into the next request:
 
 ```php
+// illustrative — needs your database connection
 use KaririCode\Tenancy\Bridge\DatabaseConnectionHook;
 use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
 use KaririCode\Tenancy\Scope\DatabaseScope;
@@ -249,6 +260,7 @@ bytes), which could give two tenants one schema.
 ## Cache and log isolation
 
 ```php
+// illustrative — needs your PSR-16 cache and logger
 use KaririCode\Tenancy\Bridge\CacheTenantBridge;
 use KaririCode\Tenancy\Bridge\LogTenantBridge;
 use KaririCode\Tenancy\Scope\CacheScope;
@@ -311,6 +323,7 @@ values.
 ## Service provider and configuration
 
 ```php
+// illustrative — needs your container
 use KaririCode\Tenancy\Configuration\TenancyConfiguration;
 use KaririCode\Tenancy\Provider\TenancyServiceProvider;
 
