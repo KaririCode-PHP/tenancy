@@ -47,6 +47,8 @@ use Psr\SimpleCache\CacheInterface;
  * References: ADR-003; ADR-006; PSR-16.
  *
  * @see https://www.php-fig.org/psr/psr-16/
+ *
+ * @api
  */
 final readonly class CacheTenantBridge implements CacheInterface
 {

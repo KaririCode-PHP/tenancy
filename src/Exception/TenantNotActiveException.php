@@ -30,6 +30,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *     throw TenantNotActiveException::forTenant($id, TenantStatus::Suspended);
  *
  * References: ADR-008.
+ *
+ * @api
  */
 final class TenantNotActiveException extends ValidationException implements TenancyException
 {

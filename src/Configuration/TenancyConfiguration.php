@@ -49,6 +49,8 @@ use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
  *     new TenancyServiceProvider($configuration);
  *
  * References: ADR-007; SPEC-001 §7.
+ *
+ * @api
  */
 final readonly class TenancyConfiguration
 {

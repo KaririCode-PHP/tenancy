@@ -52,6 +52,8 @@ use Psr\Log\NullLogger;
  * References: ADR-008; SPEC-001 §4.1; PSR-15; RFC 9457.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9457
+ *
+ * @api
  */
 final readonly class TenantMiddleware implements MiddlewareInterface
 {

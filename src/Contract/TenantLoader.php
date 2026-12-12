@@ -39,6 +39,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *     }
  *
  * References: ADR-004; SPEC-001 §5; Spec V4.3.3 §9.3.
+ *
+ * @api
  */
 interface TenantLoader
 {

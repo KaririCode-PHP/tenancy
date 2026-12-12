@@ -27,6 +27,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *     throw TenantLoaderException::contextMismatch(resolved: $id, loaded: $context->id);
  *
  * References: ADR-008; SPEC-001 §5.
+ *
+ * @api
  */
 final class TenantLoaderException extends RuntimeException implements TenancyException
 {

@@ -32,6 +32,8 @@ use KaririCode\Tenancy\Registry\TenantRegistry;
  *     $bridge->restore($snapshot);
  *
  * References: ADR-001; ADR-005.
+ *
+ * @api
  */
 final readonly class RuntimeTenantBridge
 {

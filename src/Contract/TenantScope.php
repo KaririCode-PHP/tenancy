@@ -30,6 +30,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *     $key = (new CacheScope())->apply('user_42', $context); // 't_{id}.user_42'
  *
  * References: ADR-003; ARFA 1.3 P1.
+ *
+ * @api
  */
 interface TenantScope
 {

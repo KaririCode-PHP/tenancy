@@ -54,6 +54,8 @@ use Throwable;
  *     $registry->run($context, static fn(TenantContext $tenant): int => $job->handle());
  *
  * References: ADR-001; ADR-005; ADR-009; kariricode/contract ADR-005.
+ *
+ * @api
  */
 final class TenantRegistry
 {

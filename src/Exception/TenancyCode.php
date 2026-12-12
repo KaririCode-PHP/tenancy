@@ -35,6 +35,8 @@ use KaririCode\Exception\ErrorCode;
  *     $error->errorCode === TenancyCode::TenantNotFound; // [TN_9202]
  *
  * References: ADR-008; kariricode/exception CODE-BLOCKS.md.
+ *
+ * @api
  */
 enum TenancyCode: int implements ErrorCode
 {

@@ -40,6 +40,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *     }
  *
  * References: ADR-004.
+ *
+ * @api
  */
 interface TenantIdentifierMapper
 {

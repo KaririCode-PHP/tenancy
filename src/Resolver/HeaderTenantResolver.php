@@ -35,6 +35,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * References: ADR-002; RFC 9110 §5.3 (field order and combination).
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-5.3
+ *
+ * @api
  */
 final readonly class HeaderTenantResolver implements TenantResolver
 {

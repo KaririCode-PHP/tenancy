@@ -38,6 +38,8 @@ use Psr\Log\NullLogger;
  *     $chain->name(); // 'chain(jwt(tenant_id), header(X-Tenant-ID))'
  *
  * References: ADR-002; Gamma et al. (1994), Chain of Responsibility.
+ *
+ * @api
  */
 final readonly class ChainTenantResolver implements TenantResolver
 {

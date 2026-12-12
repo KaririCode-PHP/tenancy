@@ -57,6 +57,8 @@ use Psr\Log\NullLogger;
  * and RESET.
  *
  * @see https://www.postgresql.org/docs/16/functions-admin.html#FUNCTIONS-ADMIN-SET
+ *
+ * @api
  */
 final readonly class DatabaseConnectionHook implements TenantLifecycleHook
 {

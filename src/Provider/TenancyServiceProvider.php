@@ -80,6 +80,8 @@ use Psr\SimpleCache\CacheInterface;
  *     $pipeline->pipe($container->get(TenantMiddleware::class));
  *
  * References: ADR-001; ADR-007; kariricode/contract DI\ServiceProvider.
+ *
+ * @api
  */
 final class TenancyServiceProvider implements ServiceProvider
 {

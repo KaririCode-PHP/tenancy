@@ -34,6 +34,8 @@ use Stringable;
  * References: ADR-004; RFC 9562, §4 (UUID format).
  *
  * @see https://www.rfc-editor.org/rfc/rfc9562#section-4
+ *
+ * @api
  */
 final readonly class TenantId implements Stringable
 {

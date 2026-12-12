@@ -34,6 +34,8 @@ use Psr\Http\Message\ServerRequestInterface;
  *     (new PathPrefixTenantResolver(2, 'orgs'))->resolve($request); // /orgs/{id}/reports
  *
  * References: ADR-002; ADR-004; RFC 3986 §3.3.
+ *
+ * @api
  */
 final readonly class PathPrefixTenantResolver implements TenantResolver
 {

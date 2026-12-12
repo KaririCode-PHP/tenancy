@@ -29,6 +29,8 @@ use Psr\SimpleCache\InvalidArgumentException;
  * References: ADR-006; ADR-008; PSR-16 §1.4 (keys) and §2 (exceptions).
  *
  * @see https://www.php-fig.org/psr/psr-16/
+ *
+ * @api
  */
 final class InvalidCacheKeyException extends ValidationException implements TenancyException, InvalidArgumentException
 {

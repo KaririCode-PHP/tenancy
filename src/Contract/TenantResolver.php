@@ -36,6 +36,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * References: ADR-002; PSR-7.
  *
  * @see https://www.php-fig.org/psr/psr-7/
+ *
+ * @api
  */
 interface TenantResolver
 {

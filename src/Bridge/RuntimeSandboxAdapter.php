@@ -34,6 +34,8 @@ use KaririCode\Runtime\Sandbox\SandboxSnapshot;
  *     $sandbox->register(RuntimeSandboxAdapter::SERVICE_ID, new RuntimeSandboxAdapter(new RuntimeTenantBridge($registry)));
  *
  * References: ADR-001; kariricode/runtime ADR-002 (RequestSandbox).
+ *
+ * @api
  */
 final readonly class RuntimeSandboxAdapter implements Sandboxable
 {

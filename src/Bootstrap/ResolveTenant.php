@@ -54,6 +54,8 @@ use Psr\Log\NullLogger;
  *     $context = $resolveTenant->bootstrap($request); // usually through TenantMiddleware
  *
  * References: ADR-002; ADR-004; SPEC-001 §5.
+ *
+ * @api
  */
 final readonly class ResolveTenant
 {

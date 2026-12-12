@@ -32,6 +32,8 @@ use KaririCode\Exception\ProtocolException;
  *     throw TenantResolutionException::notResolved('[header(X-Tenant-ID)] header absent');
  *
  * References: ADR-002; ADR-008; OWASP ASVS 5.0 V16.2.5.
+ *
+ * @api
  */
 final class TenantResolutionException extends ProtocolException implements TenancyException
 {

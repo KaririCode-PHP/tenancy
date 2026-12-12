@@ -27,6 +27,8 @@ use KaririCode\Exception\ValidationException;
  *     throw UnsupportedSubjectException::forScope(CacheScope::class, 'int');
  *
  * References: ADR-003; ADR-008.
+ *
+ * @api
  */
 final class UnsupportedSubjectException extends ValidationException implements TenancyException
 {

@@ -32,6 +32,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  * References: ADR-003; PSR-3 §1.3 (context).
  *
  * @see https://www.php-fig.org/psr/psr-3/
+ *
+ * @api
  */
 final readonly class LogScope implements TenantScope
 {
