@@ -28,6 +28,8 @@ namespace KaririCode\Tenancy\ValueObject;
  *
  * References: ADR-009; kariricode/contract ADR-005 (ContextStorage);
  * Spec V4.3.3 §12.
+ *
+ * @api
  */
 final readonly class CurrentTenant
 {

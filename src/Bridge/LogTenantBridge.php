@@ -37,6 +37,8 @@ use Stringable;
  * References: ADR-003; PSR-3.
  *
  * @see https://www.php-fig.org/psr/psr-3/
+ *
+ * @api
  */
 final class LogTenantBridge extends AbstractLogger
 {

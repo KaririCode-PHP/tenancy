@@ -30,6 +30,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *     throw TenantNotFoundException::forId($tenantId);
  *
  * References: ADR-004; ADR-008.
+ *
+ * @api
  */
 final class TenantNotFoundException extends NotFoundException implements TenancyException
 {

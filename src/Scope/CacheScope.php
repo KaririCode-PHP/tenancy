@@ -39,6 +39,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  * References: ADR-003; ADR-006; PSR-16 §1.4 (keys).
  *
  * @see https://www.php-fig.org/psr/psr-16/
+ *
+ * @api
  */
 final readonly class CacheScope implements TenantScope
 {

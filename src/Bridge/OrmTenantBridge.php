@@ -40,6 +40,8 @@ use Psr\Log\NullLogger;
  *     $tenantId = $bridge->tenantIdForQuery(); // for WHERE tenant_id = ?, or null
  *
  * References: ADR-003; ADR-010.
+ *
+ * @api
  */
 final readonly class OrmTenantBridge
 {

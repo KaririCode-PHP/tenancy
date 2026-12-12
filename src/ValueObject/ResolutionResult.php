@@ -32,6 +32,8 @@ use KaririCode\Tenancy\Enum\ResolutionStrategy;
  *     $result->rawTenantId; // 'acme'
  *
  * References: ADR-002.
+ *
+ * @api
  */
 final readonly class ResolutionResult
 {

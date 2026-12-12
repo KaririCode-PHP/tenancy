@@ -35,6 +35,8 @@ use Psr\Http\Message\ServerRequestInterface;
  *     (new SubdomainTenantResolver(3))->resolve($request); // acme.example.com.br → 'acme'
  *
  * References: ADR-002; ADR-004; RFC 1034 §3.1.
+ *
+ * @api
  */
 final readonly class SubdomainTenantResolver implements TenantResolver
 {

@@ -33,6 +33,8 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  * References: ADR-003; ADR-008; PostgreSQL 16, §4.1.1 (identifiers).
  *
  * @see https://www.postgresql.org/docs/16/sql-syntax-lexical.html#SQL-SYNTAX-IDENTIFIERS
+ *
+ * @api
  */
 final class InvalidTenantContextException extends ValidationException implements TenancyException
 {

@@ -49,6 +49,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  * (customized options).
  *
  * @see https://www.postgresql.org/docs/16/runtime-config-custom.html
+ *
+ * @api
  */
 final readonly class DatabaseScope implements TenantScope
 {

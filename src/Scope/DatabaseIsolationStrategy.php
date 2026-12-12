@@ -32,6 +32,8 @@ namespace KaririCode\Tenancy\Scope;
  * (row security policies).
  *
  * @see https://www.postgresql.org/docs/16/ddl-rowsecurity.html
+ *
+ * @api
  */
 enum DatabaseIsolationStrategy: string
 {

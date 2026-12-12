@@ -26,6 +26,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *     $bridge->restore(new TenantSnapshot(null)); // releases the tenant
  *
  * References: ADR-001.
+ *
+ * @api
  */
 final readonly class TenantSnapshot
 {

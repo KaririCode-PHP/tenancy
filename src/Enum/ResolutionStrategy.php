@@ -28,6 +28,8 @@ namespace KaririCode\Tenancy\Enum;
  *     ResolutionStrategy::from('jwt_claim'); // ResolutionStrategy::JwtClaim
  *
  * References: ADR-002; ADR-004; SPEC-001 §2.1.
+ *
+ * @api
  */
 enum ResolutionStrategy: string
 {

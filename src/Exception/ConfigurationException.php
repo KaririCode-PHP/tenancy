@@ -30,6 +30,8 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *     throw ConfigurationException::invalidOption('strategy', 'must be one of schema_search_path, rls_parameter, query_condition');
  *
  * References: ADR-007; ADR-008.
+ *
+ * @api
  */
 final class ConfigurationException extends ConfigurationBase implements TenancyException
 {

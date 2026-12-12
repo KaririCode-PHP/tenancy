@@ -27,6 +27,8 @@ namespace KaririCode\Tenancy\Enum;
  *     $status->allowsRequests();                    // true
  *
  * References: SPEC-001 §2.1.
+ *
+ * @api
  */
 enum TenantStatus: string
 {

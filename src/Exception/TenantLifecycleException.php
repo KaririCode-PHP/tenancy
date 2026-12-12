@@ -38,6 +38,8 @@ use Throwable;
  *     }
  *
  * References: ADR-005; ADR-008.
+ *
+ * @api
  */
 final class TenantLifecycleException extends RuntimeException implements TenancyException
 {

@@ -38,6 +38,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * References: ADR-005; spatie/laravel-multitenancy SwitchTenantTask;
  * stancl/tenancy bootstrappers.
+ *
+ * @api
  */
 interface TenantLifecycleHook
 {

@@ -33,6 +33,8 @@ use Throwable;
  *     }
  *
  * References: ADR-008; kariricode/contract ADR-005 (exception families).
+ *
+ * @api
  */
 interface TenancyException extends Throwable
 {

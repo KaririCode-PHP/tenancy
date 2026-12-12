@@ -41,6 +41,8 @@ use stdClass;
  * References: ADR-002; RFC 7519 §3 and §7.2; RFC 6750 §2.1; RFC 4648 §5.
  *
  * @see https://www.rfc-editor.org/rfc/rfc7519#section-7.2
+ *
+ * @api
  */
 final readonly class JwtClaimTenantResolver implements TenantResolver
 {
