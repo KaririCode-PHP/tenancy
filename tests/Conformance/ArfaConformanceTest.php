@@ -8,6 +8,7 @@ use JsonException;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ContainerFailure;
 use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\PermissionDenied;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Contract\Exception\Validation;
@@ -39,7 +40,12 @@ final class ArfaConformanceTest extends TestCase
 
     private const int ERROR_CODE_MAX = 9299;
 
-    private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
+    private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class, PermissionDenied::class];
+
+    /** ADR-012: the exceptions that keep a second family until 5.0.0, and the families they keep. */
+    private const array TRANSITIONAL_FAMILIES = [
+        'Exception/TenantNotActiveException.php' => [Validation::class, PermissionDenied::class],
+    ];
 
     /** The concrete exceptions of the package, each built by named constructors only. */
     private const array EXCEPTIONS = [
@@ -435,8 +441,13 @@ final class ArfaConformanceTest extends TestCase
             }
 
             ++$checked;
-            $families = array_filter(self::FAMILIES, static fn(string $family): bool => $type->implementsInterface($family));
-            self::assertCount(1, $families, $relative);
+            $families = array_values(array_filter(self::FAMILIES, static fn(string $family): bool => $type->implementsInterface($family)));
+
+            if (isset(self::TRANSITIONAL_FAMILIES[$relative])) {
+                self::assertSame(self::TRANSITIONAL_FAMILIES[$relative], $families, $relative);
+            } else {
+                self::assertCount(1, $families, $relative);
+            }
             self::assertTrue($type->implementsInterface(TenancyException::class), $relative);
             $parent = $type->getParentClass();
             self::assertNotFalse($parent, $relative);
@@ -465,7 +476,7 @@ final class ArfaConformanceTest extends TestCase
         // that adapt to them (ADR-001, ADR-010).
         self::assertSame(
             [
-                'php' => '^8.4', 'kariricode/contract' => '^2.12', 'kariricode/exception' => '^2.0.3', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
+                'php' => '^8.4', 'kariricode/contract' => '^2.14.1', 'kariricode/exception' => '^2.1', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0', 'psr/http-server-middleware' => '^1.0', 'psr/log' => '^3.0', 'psr/simple-cache' => '^3.0',
             ],
             self::at($composer, 'require'),
@@ -660,7 +671,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(11, $adrs);
+        self::assertCount(12, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

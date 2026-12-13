@@ -311,7 +311,7 @@ Every exception implements `TenancyException`, carries a code from TN
 |---|---|---|---|
 | 9200, 9201 | `TenantResolutionException` (not a UUID, no tenant in the request) | Protocol | 400 |
 | 9202 | `TenantNotFoundException` | NotFound | 404 |
-| 9203 | `TenantNotActiveException` | Validation | 403 |
+| 9203 | `TenantNotActiveException` | PermissionDenied (and Validation until 5.0.0, ADR-012) | 403 |
 | 9210–9212 | `TenantLifecycleException` (no tenant bound, a hook failed) | Runtime | 500 |
 | 9220 | `UnsupportedSubjectException` | Validation | — |
 | 9221 | `InvalidCacheKeyException` (also PSR-16's `InvalidArgumentException`) | Validation | — |

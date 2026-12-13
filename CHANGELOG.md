@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `TenantNotActiveException` (9203) implements `PermissionDenied`, so an edge
+  that encodes failures by category (KaririCode Specification ADR-001)
+  answers a suspended, provisioning or terminated tenant with 403 or
+  PERMISSION_DENIED, as `TenantMiddleware` does, instead of 422 or
+  INVALID_ARGUMENT (ADR-012). It keeps the Validation family until 5.0.0, so
+  `catch (Validation)` keeps catching it.
+
+### Changed
+
+- Requires kariricode/contract `^2.14.1` and kariricode/exception `^2.1`.
+
+### Deprecated
+
+- The Validation family of `TenantNotActiveException`; 5.0.0 builds it on
+  `PermissionDeniedException`.
+
 ## [4.2.0] - 2026-12-06
 
 The first tagged release. Nothing was tagged or published on Packagist
