@@ -62,7 +62,7 @@ statuses, options, classes and types, never request values (ADR-008).
 | 9200 | `TenantResolutionException::invalidTenantId()` | Protocol | 400 | the raw identifier is not a canonical UUID and no mapper translates it |
 | 9201 | `TenantResolutionException::notResolved()` | Protocol | 400 | no resolver identified a tenant |
 | 9202 | `TenantNotFoundException::forId()`, `::forIdentifier()` | NotFound | 404 | the loader or the mapper knows no such tenant |
-| 9203 | `TenantNotActiveException::forTenant()` | Validation | 403 | the tenant's status is not active |
+| 9203 | `TenantNotActiveException::forTenant()` | PermissionDenied; Validation until 5.0.0 (ADR-012) | 403 | the tenant's status is not active |
 | 9210 | `TenantLifecycleException::noTenantBound()` | Runtime | — | `TenantRegistry::current()` with no tenant bound |
 | 9211 | `TenantLifecycleException::activationFailed()` | Runtime | 500 | a hook failed on activation; activated hooks were deactivated, nothing is bound |
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |

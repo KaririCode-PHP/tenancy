@@ -6,9 +6,11 @@ namespace KaririCode\Tenancy\Tests\Unit\Exception;
 
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\PermissionDenied;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Contract\Exception\Validation;
+use KaririCode\Exception\Category;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Enum\TenantStatus;
@@ -52,15 +54,15 @@ final class ExceptionsTest extends TestCase
         self::assertFailure(TenantNotFoundException::forIdentifier(ResolutionStrategy::Subdomain), TenancyCode::TenantNotFound, NotFound::class, '[TN_9202] No tenant matches the subdomain identifier of the request.');
     }
 
+    /** ADR-012: the caller may not use the tenant now; Validation stays until 5.0.0. */
     #[Test]
-    public function aTenantThatMayNotBeServedFailsValidation(): void
+    public function aTenantThatMayNotBeServedIsPermissionDenied(): void
     {
-        self::assertFailure(
-            TenantNotActiveException::forTenant(Tenants::id(), TenantStatus::Suspended),
-            TenancyCode::TenantNotActive,
-            Validation::class,
-            '[TN_9203] Tenant ' . self::ACME . ' cannot process requests: its status is suspended.',
-        );
+        $failure = TenantNotActiveException::forTenant(Tenants::id(), TenantStatus::Suspended);
+
+        self::assertFailure($failure, TenancyCode::TenantNotActive, Validation::class, '[TN_9203] Tenant ' . self::ACME . ' cannot process requests: its status is suspended.');
+        self::assertTrue((new \ReflectionClass($failure))->implementsInterface(PermissionDenied::class));
+        self::assertSame(Category::PermissionDenied, Category::of($failure));
     }
 
     #[Test]

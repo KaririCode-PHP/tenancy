@@ -51,6 +51,8 @@ logs, and 9201's trace quoted hosts and paths.
 - An inactive tenant is a Validation failure: the identifier is well
   formed and known, but the tenant's state rejects the request. An edge
   that maps families answers 422; `TenantMiddleware` answers 403.
+  (Amended in 4.3.0 by ADR-012: the exception also implements
+  PermissionDenied, which every edge answers 403.)
 - Messages name tenant ids, statuses, options, classes and types, and
   never a value from the request; kariricode/exception neutralises
   control characters in them.
