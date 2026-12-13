@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-12
+
 ### Fixed
 
 - `TenantNotActiveException` (9203) implements `PermissionDenied`, so an edge
