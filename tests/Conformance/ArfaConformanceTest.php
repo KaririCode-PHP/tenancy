@@ -113,6 +113,8 @@ final class ArfaConformanceTest extends TestCase
     private const array IMPORTS = [
         'KaririCode\\Exception' => ['Exception/'],
         'KaririCode\\Contract\\Context' => ['Registry/', 'Provider/'],
+        // ADR-012: the family an exception adds beside its kariricode/exception base.
+        'KaririCode\\Contract\\Exception' => ['Exception/TenantNotActiveException.php'],
         'KaririCode\\Contract\\DI' => ['Provider/'],
         'KaririCode\\Database\\Contract' => ['Bridge/DatabaseConnectionHook.php', 'Provider/'],
         'KaririCode\\Runtime\\Contract' => ['Bridge/RuntimeSandboxAdapter.php', 'Provider/'],
