@@ -13,6 +13,9 @@ parameters:
     paths:
         - src
         - tests
+    # kcode installs the parser the conformance tests read src/ with.
+    scanDirectories:
+        - .kcode/vendor/nikic/php-parser/lib
     # kariricode/runtime is not on Packagist yet: its public contract is
     # read from the stand-ins the suites load when the package is absent
     # (tests/bootstrap.php, ADR-001).

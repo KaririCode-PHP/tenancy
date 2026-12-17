@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Tenancy\Tests\Support;
 
-use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;

@@ -106,12 +106,12 @@ Then each request is resolved, checked and bound:
 
 ```php
 // illustrative — TenantStore and $rows are your application's
-use KaririCode\Tenancy\Bootstrap\ResolveTenant;
-use KaririCode\Tenancy\Middleware\TenantMiddleware;
-use KaririCode\Tenancy\Registry\TenantRegistry;
-use KaririCode\Tenancy\Resolver\ChainTenantResolver;
-use KaririCode\Tenancy\Resolver\HeaderTenantResolver;
-use KaririCode\Tenancy\Resolver\JwtClaimTenantResolver;
+use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
+use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
+use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+use KaririCode\Tenancy\Core\Resolver\JwtClaimTenantResolver;
 
 $registry = new TenantRegistry();   // or new TenantRegistry($runtimeContextStorage)
 $resolveTenant = new ResolveTenant(
@@ -145,11 +145,11 @@ null for an unknown identifier:
 
 ```php
 // illustrative — TenantRows, TenantStore and $registry are your application's
-use KaririCode\Tenancy\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
+use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
+use KaririCode\Tenancy\Core\Resolver\SubdomainTenantResolver;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
-use KaririCode\Tenancy\Resolver\ChainTenantResolver;
-use KaririCode\Tenancy\Resolver\SubdomainTenantResolver;
 use KaririCode\Tenancy\ValueObject\TenantId;
 
 final readonly class SlugMapper implements TenantIdentifierMapper
@@ -182,7 +182,7 @@ every transition, whoever drives it:
 ```php
 // illustrative — SearchClient and the context storage are your application's
 use KaririCode\Tenancy\Contract\TenantLifecycleHook;
-use KaririCode\Tenancy\Registry\TenantRegistry;
+use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 
 final readonly class SearchIndexHook implements TenantLifecycleHook
@@ -233,9 +233,9 @@ pooled connection never carries a tenant into the next request:
 
 ```php
 // illustrative — needs your database connection
-use KaririCode\Tenancy\Bridge\DatabaseConnectionHook;
-use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
-use KaririCode\Tenancy\Scope\DatabaseScope;
+use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
 
 $hook = new DatabaseConnectionHook($connection, new DatabaseScope(DatabaseIsolationStrategy::RlsParameter));
 // activation: SELECT set_config('app.tenant_id', '{id}', false), bound
@@ -263,10 +263,10 @@ bytes), which could give two tenants one schema.
 
 ```php
 // illustrative — needs your PSR-16 cache and logger
-use KaririCode\Tenancy\Bridge\CacheTenantBridge;
-use KaririCode\Tenancy\Bridge\LogTenantBridge;
-use KaririCode\Tenancy\Scope\CacheScope;
-use KaririCode\Tenancy\Scope\LogScope;
+use KaririCode\Tenancy\Core\Scope\CacheScope;
+use KaririCode\Tenancy\Core\Scope\LogScope;
+use KaririCode\Tenancy\Integration\CacheTenantBridge;
+use KaririCode\Tenancy\Integration\LogTenantBridge;
 
 $cache = new CacheTenantBridge($psr16, new CacheScope(), $registry);
 $cache->set('plan', 'enterprise');   // inner key 't_{id}.plan'
@@ -380,7 +380,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 44 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 44 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -409,7 +409,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
 ## Documentation
 
-- [SPEC-001: kariricode/tenancy 4.2.0](docs/spec/SPEC-001-tenancy.md)
+- [SPEC-001: kariricode/tenancy 5.0.0](docs/spec/SPEC-001-tenancy.md)
 - [Architecture decision records](docs/adr) (12)
 - [QD-V460-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

@@ -25,7 +25,7 @@ use KaririCode\Tenancy\Exception\TenantNotActiveException;
 use KaririCode\Tenancy\Exception\TenantNotFoundException;
 use KaririCode\Tenancy\Exception\TenantResolutionException;
 use KaririCode\Tenancy\Exception\UnsupportedSubjectException;
-use KaririCode\Tenancy\Scope\CacheScope;
+use KaririCode\Tenancy\Core\Scope\CacheScope;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

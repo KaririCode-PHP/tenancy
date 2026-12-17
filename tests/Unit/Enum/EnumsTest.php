@@ -6,7 +6,7 @@ namespace KaririCode\Tenancy\Tests\Unit\Enum;
 
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Enum\TenantStatus;
-use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

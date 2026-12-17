@@ -8,7 +8,7 @@ use KaririCode\Tenancy\Configuration\TenancyConfiguration;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Exception\ConfigurationException;
 use KaririCode\Tenancy\Exception\TenancyCode;
-use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
