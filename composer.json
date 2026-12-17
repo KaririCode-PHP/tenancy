@@ -107,7 +107,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.6.0",
+            "spec": "4.8.1",
             "error-code-range": "TN 9200–9299"
         },
         "branch-alias": {
