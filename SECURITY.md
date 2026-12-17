@@ -14,7 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 4.2.0 | Supported once tagged; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
+| 5.x | Supported |
+| < 5.0 | Not supported |
 | The 4.0.1 tarball | Not supported; its provider wired no loader, ignored unknown options, accepted schema names PostgreSQL cuts, and its exception messages repeated request values (see CHANGELOG, Fixed and Security) |
 | The 4.1.0 draft | Not supported; its `DatabaseConnectionBridge` never reset a connection when the tenant was released and set the row-level security parameter so that it was lost outside a transaction |
 

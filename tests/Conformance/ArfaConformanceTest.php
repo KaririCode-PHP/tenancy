@@ -58,7 +58,7 @@ final class ArfaConformanceTest extends TestCase
      * object under the type that names its slot (contract ADR-005).
      */
     private const array OBJECT_PARAMETERS = [
-        'KaririCode\Tenancy\Registry\ProcessContextStorage::store',
+        'KaririCode\Tenancy\Core\Registry\ProcessContextStorage::store',
     ];
 
     /**
@@ -69,13 +69,13 @@ final class ArfaConformanceTest extends TestCase
      * register() for boot().
      */
     private const array MUTABLE_STATE = [
-        'KaririCode\Tenancy\Registry\TenantRegistry::$activated',
-        'KaririCode\Tenancy\Registry\ProcessContextStorage::$slots',
+        'KaririCode\Tenancy\Core\Registry\TenantRegistry::$activated',
+        'KaririCode\Tenancy\Core\Registry\ProcessContextStorage::$slots',
         'KaririCode\Tenancy\Provider\TenancyServiceProvider::$container',
     ];
 
     /** ARFA 1.3 E-003: each backed enum and the external contract that needs its values. */
-    private const array BACKED_ENUMS = ['Enum/ResolutionStrategy.php', 'Enum/TenantStatus.php', 'Exception/TenancyCode.php', 'Scope/DatabaseIsolationStrategy.php'];
+    private const array BACKED_ENUMS = ['Enum/ResolutionStrategy.php', 'Enum/TenantStatus.php', 'Exception/TenancyCode.php', 'Core/Scope/DatabaseIsolationStrategy.php'];
 
     private const int MARKER_WIDTH = 72;
 
@@ -100,7 +100,7 @@ final class ArfaConformanceTest extends TestCase
 
     /** Values: the tenant, its id, the slot, a resolver's result, the snapshot and the settings. */
     private const array VALUE_TYPES = [
-        'Bridge/TenantSnapshot.php',
+        'Integration/TenantSnapshot.php',
         'Configuration/TenancyConfiguration.php',
         'ValueObject/CurrentTenant.php', 'ValueObject/ResolutionResult.php', 'ValueObject/TenantContext.php', 'ValueObject/TenantId.php',
     ];
@@ -112,17 +112,17 @@ final class ArfaConformanceTest extends TestCase
      */
     private const array IMPORTS = [
         'KaririCode\\Exception' => ['Exception/'],
-        'KaririCode\\Contract\\Context' => ['Registry/', 'Provider/'],
+        'KaririCode\\Contract\\Context' => ['Core/Registry/', 'Provider/'],
         // ADR-012: the family an exception adds beside its kariricode/exception base.
         'KaririCode\\Contract\\Exception' => ['Exception/TenantNotActiveException.php'],
         'KaririCode\\Contract\\DI' => ['Provider/'],
-        'KaririCode\\Database\\Contract' => ['Bridge/DatabaseConnectionHook.php', 'Provider/'],
-        'KaririCode\\Runtime\\Contract' => ['Bridge/RuntimeSandboxAdapter.php', 'Provider/'],
-        'KaririCode\\Runtime\\Sandbox' => ['Bridge/RuntimeSandboxAdapter.php', 'Provider/'],
-        'Psr\\Http\\Message' => ['Contract/TenantResolver.php', 'Resolver/', 'Bootstrap/', 'Middleware/', 'Provider/'],
-        'Psr\\Http\\Server' => ['Middleware/'],
-        'Psr\\Log' => ['Bootstrap/', 'Bridge/', 'Middleware/', 'Provider/', 'Resolver/'],
-        'Psr\\SimpleCache' => ['Bridge/CacheTenantBridge.php', 'Exception/InvalidCacheKeyException.php', 'Provider/'],
+        'KaririCode\\Database\\Contract' => ['Integration/DatabaseConnectionHook.php', 'Provider/'],
+        'KaririCode\\Runtime\\Contract' => ['Integration/RuntimeSandboxAdapter.php', 'Provider/'],
+        'KaririCode\\Runtime\\Core' => ['Integration/RuntimeSandboxAdapter.php', 'Provider/'],
+        'Psr\\Http\\Message' => ['Contract/TenantResolver.php', 'Core/Resolver/', 'Core/Bootstrap/', 'Core/Middleware/', 'Provider/'],
+        'Psr\\Http\\Server' => ['Core/Middleware/'],
+        'Psr\\Log' => ['Core/Bootstrap/', 'Integration/', 'Core/Middleware/', 'Provider/', 'Core/Resolver/'],
+        'Psr\\SimpleCache' => ['Integration/CacheTenantBridge.php', 'Exception/InvalidCacheKeyException.php', 'Provider/'],
     ];
 
     // ── Files ────────────────────────────────────────────────────────────
@@ -486,7 +486,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(['kariricode/database', 'kariricode/runtime'], array_keys((array) self::at($composer, 'suggest')));
         // Integration packages the suites run against, never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
-        self::assertSame(['kariricode/database' => '^4.4', 'nyholm/psr7' => '^1.8.2'], self::at($composer, 'require-dev'));
+        self::assertSame(['kariricode/database' => '^5.0', 'nyholm/psr7' => '^1.8.2'], self::at($composer, 'require-dev'));
 
         foreach (['require', 'require-dev', 'suggest'] as $section) {
             self::assertNull(self::at($composer, $section, 'kariricode/framework'), $section);
@@ -525,11 +525,11 @@ final class ArfaConformanceTest extends TestCase
     #[Test]
     public function resolversAndScopesAreFinalReadonlyAndImplementTheirContract(): void
     {
-        $checked = ['Resolver/' => 0, 'Scope/' => 0];
+        $checked = ['Core/Resolver/' => 0, 'Core/Scope/' => 0];
 
         foreach (self::sourceFiles() as $relative => $code) {
             $type = self::reflect($relative);
-            $directory = substr($relative, 0, (int) strpos($relative, '/') + 1);
+            $directory = substr($relative, 0, (int) strrpos($relative, '/') + 1);
 
             if (!array_key_exists($directory, $checked) || $type->isEnum()) {
                 continue;
@@ -537,10 +537,10 @@ final class ArfaConformanceTest extends TestCase
 
             ++$checked[$directory];
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
-            self::assertTrue($type->implementsInterface($directory === 'Resolver/' ? TenantResolver::class : TenantScope::class), $relative);
+            self::assertTrue($type->implementsInterface($directory === 'Core/Resolver/' ? TenantResolver::class : TenantScope::class), $relative);
         }
 
-        self::assertSame(['Resolver/' => 5, 'Scope/' => 3], $checked);
+        self::assertSame(['Core/Resolver/' => 5, 'Core/Scope/' => 3], $checked);
     }
 
     /**

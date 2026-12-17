@@ -7,7 +7,7 @@ namespace KaririCode\Tenancy\Configuration;
 use Closure;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Exception\ConfigurationException;
-use KaririCode\Tenancy\Scope\DatabaseIsolationStrategy;
+use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 
 // ── Configuration: TenancyConfiguration ──────────────────────────────
 // The tenancy options TenancyServiceProvider builds the services from.

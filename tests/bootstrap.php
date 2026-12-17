@@ -11,9 +11,9 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $standIns = [
-    'KaririCode\Runtime\Sandbox\SandboxSnapshot' => 'SandboxSnapshot.php',
+    'KaririCode\Runtime\Core\Sandbox\SandboxSnapshot' => 'SandboxSnapshot.php',
     'KaririCode\Runtime\Contract\Sandboxable' => 'Sandboxable.php',
-    'KaririCode\Runtime\Sandbox\RequestSandbox' => 'RequestSandbox.php',
+    'KaririCode\Runtime\Core\Sandbox\RequestSandbox' => 'RequestSandbox.php',
 ];
 
 foreach ($standIns as $symbol => $file) {

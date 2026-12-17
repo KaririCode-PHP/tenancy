@@ -41,13 +41,13 @@ kariricode/runtime are optional.
 |---|---|
 | Contracts | `TenantResolver`, `TenantScope`, `TenantLifecycleHook`, `TenantLoader`, `TenantIdentifierMapper` |
 | Values | `TenantId` (canonical UUID), `TenantContext`, `ResolutionResult`, `CurrentTenant` (the ContextStorage slot) |
-| Enums | `TenantStatus`, `ResolutionStrategy`, `Scope\DatabaseIsolationStrategy` |
-| Registry | `TenantRegistry` (`set()`, `clear()`, `run()`, `current()`, `currentOrNull()`, `hasContext()`), `ProcessContextStorage` |
+| Enums | `TenantStatus`, `ResolutionStrategy`, `Core\Scope\DatabaseIsolationStrategy` |
+| Core\Registry | `TenantRegistry` (`set()`, `clear()`, `run()`, `current()`, `currentOrNull()`, `hasContext()`), `ProcessContextStorage` |
 | Resolvers | `HeaderTenantResolver`, `JwtClaimTenantResolver`, `SubdomainTenantResolver`, `PathPrefixTenantResolver`, `ChainTenantResolver` |
 | Scopes | `DatabaseScope`, `CacheScope`, `LogScope` |
-| Bootstrap | `ResolveTenant` |
+| Core\Bootstrap | `ResolveTenant` |
 | Bridges | `OrmTenantBridge`, `CacheTenantBridge`, `LogTenantBridge`, `DatabaseConnectionHook`, `RuntimeTenantBridge`, `RuntimeSandboxAdapter`, `TenantSnapshot` |
-| Middleware | `TenantMiddleware` (PSR-15) |
+| Core\Middleware | `TenantMiddleware` (PSR-15) |
 | Configuration | `TenancyConfiguration` |
 | Provider | `TenancyServiceProvider` (kariricode/contract `ServiceProvider`) |
 | Exceptions | `TenancyException` (marker), `TenancyCode`, nine concrete exceptions (§4) |
@@ -180,7 +180,7 @@ schema)` derives the schema (the id) and the `t_{id}` cache prefix; use
 |---|---|---|
 | kariricode/contract ^2.12 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
 | kariricode/exception ^2.0.3 | exception bases, `ErrorCode`, the code registry | require |
-| kariricode/database ^4.4 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
+| kariricode/database ^5.0 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
 | kariricode/runtime ^4.0.5 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
 | kariricode/orm | consumes `OrmTenantBridge::isolationStatement()` and `tenantIdForQuery()` | none |
 | kariricode/cache, kariricode/logging | PSR-16 and PSR-3 backends the bridges decorate | none |
@@ -280,17 +280,17 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 
 | Path | Files |
 |---|---:|
-| src/Bootstrap/ | 1 |
-| src/Bridge/ | 7 |
+| src/Core/Bootstrap/ | 1 |
+| src/Integration/ | 7 |
 | src/Configuration/ | 1 |
 | src/Contract/ | 5 |
 | src/Enum/ | 2 |
 | src/Exception/ | 11 |
-| src/Middleware/ | 1 |
+| src/Core/Middleware/ | 1 |
 | src/Provider/ | 1 |
-| src/Registry/ | 2 |
-| src/Resolver/ | 5 |
-| src/Scope/ | 4 |
+| src/Core/Registry/ | 2 |
+| src/Core/Resolver/ | 5 |
+| src/Core/Scope/ | 4 |
 | src/ValueObject/ | 4 |
 | **src/** | **44** |
 | docs/adr/ | 11 |

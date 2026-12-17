@@ -40,12 +40,12 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
-        "kariricode/database": "^4.4",
+        "kariricode/database": "^5.0",
         "nyholm/psr7": "^1.8.2"
     },
     "suggest": {
-        "kariricode/database": "Its Connection is what DatabaseConnectionHook sets search_path or the row-level security parameter on (^4.4)",
-        "kariricode/runtime": "Its RequestSandbox releases the tenant after every request of a persistent worker, through RuntimeSandboxAdapter (^4.0.5)"
+        "kariricode/database": "Its Connection is what DatabaseConnectionHook sets search_path or the row-level security parameter on (^5.0)",
+        "kariricode/runtime": "Its RequestSandbox releases the tenant after every request of a persistent worker, through RuntimeSandboxAdapter (^5.0)"
     },
     "autoload": {
         "psr-4": {
@@ -111,7 +111,7 @@
             "error-code-range": "TN 9200–9299"
         },
         "branch-alias": {
-            "dev-main": "4.x-dev"
+            "dev-main": "5.x-dev"
         }
     }
 }

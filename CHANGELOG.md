@@ -6,6 +6,42 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-17
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/` and `Bridge` becomes
+  `Integration`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Tenancy\Bootstrap\` | `KaririCode\Tenancy\Core\Bootstrap\` |
+  | `KaririCode\Tenancy\Bridge\` | `KaririCode\Tenancy\Integration\` |
+  | `KaririCode\Tenancy\Middleware\` | `KaririCode\Tenancy\Core\Middleware\` |
+  | `KaririCode\Tenancy\Registry\` | `KaririCode\Tenancy\Core\Registry\` |
+  | `KaririCode\Tenancy\Resolver\` | `KaririCode\Tenancy\Core\Resolver\` |
+  | `KaririCode\Tenancy\Scope\` | `KaririCode\Tenancy\Core\Scope\` |
+
+- The tests mirror the new folders.
+- The tests run against kariricode/database ^5.0, which moved its
+  folders the same way.
+- `RuntimeSandboxAdapter` and the provider follow kariricode/runtime 5.0,
+  which moved its sandbox to `KaririCode\Runtime\Core\Sandbox\`; the
+  suggestions name kariricode/runtime ^5.0 and kariricode/database ^5.0.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.3.0] - 2026-12-12
 
 ### Fixed
