@@ -35,6 +35,8 @@ names and their code, and only their namespaces change.
 - `RuntimeSandboxAdapter` and the provider follow kariricode/runtime 5.0,
   which moved its sandbox to `KaririCode\Runtime\Core\Sandbox\`; the
   suggestions name kariricode/runtime ^5.0 and kariricode/database ^5.0.
+- The lock moves to kariricode/contract 2.16.1, kariricode/database
+  5.0.0 and kariricode/exception 2.1.12.
 
 ### Added
 
