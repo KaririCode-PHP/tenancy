@@ -365,6 +365,13 @@ the bridges and `DatabaseConnectionHook`; it takes the container's
 kariricode/database `Connection` and `TenantIdentifierMapper` when it
 has them. SPEC-001 §7 is the full reference.
 
+kariricode/framework 6.1 boots `TenancyServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Limits
 
 - A tenant header sent more than once is not resolved: a proxy may append its value after the client's, and trusting the first would trust the client ([ADR-002](docs/adr/ADR-002-tenant-resolution-as-a-chain.md)).

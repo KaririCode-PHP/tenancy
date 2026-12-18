@@ -109,7 +109,10 @@
                 "level": 2
             },
             "spec": "4.8.1",
-            "error-code-range": "TN 9200–9299"
+            "error-code-range": "TN 9200–9299",
+            "providers": [
+                "KaririCode\\Tenancy\\Provider\\TenancyServiceProvider"
+            ]
         },
         "branch-alias": {
             "dev-main": "5.x-dev"
