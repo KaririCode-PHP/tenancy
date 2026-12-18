@@ -60,23 +60,27 @@ statuses, options, classes and types, never request values (ADR-008).
 | Code | Exception, factory | Family | HTTP (middleware) | Raised when |
 |---|---|---|---|---|
 | 9200 | `TenantResolutionException::invalidTenantId()` | Protocol | 400 | the raw identifier is not a canonical UUID and no mapper translates it |
-| 9201 | `TenantResolutionException::notResolved()` | Protocol | 400 | no resolver identified a tenant |
+| 9201 | `TenantResolutionException::notResolved()` | Protocol | 400 | no resolver identified a tenant; why each declined is in `$trace`, not in the message |
 | 9202 | `TenantNotFoundException::forId()`, `::forIdentifier()` | NotFound | 404 | the loader or the mapper knows no such tenant |
-| 9203 | `TenantNotActiveException::forTenant()` | PermissionDenied; Validation until 5.0.0 (ADR-012) | 403 | the tenant's status is not active |
+| 9203 | `TenantNotActiveException::forTenant()` | PermissionDenied; Validation until 6.0.0 (ADR-012, ADR-013) | 403 | the tenant's status is not active |
 | 9210 | `TenantLifecycleException::noTenantBound()` | Runtime | — | `TenantRegistry::current()` with no tenant bound |
 | 9211 | `TenantLifecycleException::activationFailed()` | Runtime | 500 | a hook failed on activation; activated hooks were deactivated, nothing is bound |
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |
 | 9220 | `UnsupportedSubjectException::forScope()` | Validation | — | a scope got a subject of the wrong type |
 | 9221 | `InvalidCacheKeyException::illegalKey()` | Validation (PSR-16) | — | a `setMultiple()` key is neither a string nor an integer |
-| 9222 | `InvalidTenantContextException::invalidSchemaName()` | Validation | — | empty, with a NUL byte, or longer than 63 bytes |
+| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()` | Validation | — | empty, with a NUL byte, or longer than 63 bytes |
 | 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | — | outside A-Z, a-z, 0-9, `_`, `.`, `-` |
 | 9231 | `TenantLoaderException::contextMismatch()` | Runtime | 500 | the loader returned another tenant's context |
-| 9240 | `ConfigurationException::invalidOption()` | Configuration | — | an option unknown, of the wrong type or out of range |
-| 9241 | `ConfigurationException::invalidBinding()` | Configuration | — | a container entry missing or of the wrong type |
+| 9240 | `ConfigurationException::optionUnknown()`, `::strategyUnknown()`, `::resolversNotAList()`, `::optionNotAString()`, `::optionNotAnInteger()`, `::hooksNotAListOfIds()`, `::headerNameEmpty()`, `::jwtClaimEmpty()`, `::subdomainBasePartsBelowOne()`, `::pathSegmentBelowOne()`, `::pathSegmentBelowTwo()`, `::pathPrefixEmpty()`, `::resolverChainEmpty()`, `::rlsParameterMalformed()`, `::cacheSeparatorInvalid()` | Configuration | — | an option unknown, of the wrong type or out of range; the option is in `$option` |
+| 9241 | `ConfigurationException::bindingMissing()`, `::bindingOfAnotherType()` | Configuration | — | a container entry missing or of the wrong type; `$serviceId`, `$expectedType`, `$givenType` |
 | 9242 | `ConfigurationException::bootBeforeRegister()` | Configuration | — | `boot()` before `register()` |
 
 "—" means the code does not occur on the middleware's path, or occurs
-before any request. 9230 is not used (ADR-004).
+before any request. 9230 is not used (ADR-004). Each named constructor
+states one rule; `invalidOption()`, `invalidBinding()` and
+`invalidSchemaName()`, which took a text, are deprecated until 6.0.0, and
+every exception's public constructor is deprecated, private in 6.0.0
+(ADR-013).
 
 ### 4.1 Public error body
 

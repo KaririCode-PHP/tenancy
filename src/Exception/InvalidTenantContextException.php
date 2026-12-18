@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Exception;
 
 use KaririCode\Exception\ValidationException;
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Tenancy\ValueObject\TenantId;
 
 // ── Exception: InvalidTenantContextException ─────────────────────────
@@ -28,7 +29,7 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     throw InvalidTenantContextException::invalidSchemaName($id, 'must not be empty');
+ *     throw InvalidTenantContextException::schemaNameEmpty($id);
  *
  * References: ADR-003; ADR-008; PostgreSQL 16, §4.1.1 (identifiers).
  *
@@ -38,13 +39,54 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  */
 final class InvalidTenantContextException extends ValidationException implements TenancyException
 {
-    public static function invalidSchemaName(TenantId $id, string $constraint): self
+    /** The tenant whose context carries the data. */
+    public private(set) ?TenantId $tenantId = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
     {
-        return new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . " {$constraint}.");
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
+    public static function schemaNameEmpty(TenantId $id): self
+    {
+        $invalid = new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . ' must not be empty.');
+        $invalid->tenantId = $id;
+
+        return $invalid;
+    }
+
+    public static function schemaNameWithNulByte(TenantId $id): self
+    {
+        $invalid = new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . ' must not contain a NUL byte.');
+        $invalid->tenantId = $id;
+
+        return $invalid;
+    }
+
+    public static function schemaNameTooLong(TenantId $id): self
+    {
+        $invalid = new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . ' is longer than the 63 bytes PostgreSQL keeps of an identifier.');
+        $invalid->tenantId = $id;
+
+        return $invalid;
     }
 
     public static function invalidCachePrefix(TenantId $id): self
     {
-        return new self(TenancyCode::InvalidCachePrefix, 'The cache prefix of tenant ' . self::quote($id->value) . ' must be one or more of A-Z, a-z, 0-9, _, . and -.');
+        $invalid = new self(TenancyCode::InvalidCachePrefix, 'The cache prefix of tenant ' . self::quote($id->value) . ' must be one or more of A-Z, a-z, 0-9, _, . and -.');
+        $invalid->tenantId = $id;
+
+        return $invalid;
+    }
+
+    /**
+     * @deprecated 5.1.0 Removed in 6.0.0: use schemaNameEmpty(), schemaNameWithNulByte() or schemaNameTooLong(), which do not take a text (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public static function invalidSchemaName(TenantId $id, string $constraint): self
+    {
+        return new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . " {$constraint}.");
     }
 }

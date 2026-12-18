@@ -27,6 +27,7 @@ use KaririCode\Tenancy\Exception\TenantResolutionException;
 use KaririCode\Tenancy\Exception\UnsupportedSubjectException;
 use KaririCode\Tenancy\Core\Scope\CacheScope;
 use KaririCode\Tenancy\Tests\Support\Tenants;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\SimpleCache\InvalidArgumentException;
@@ -44,7 +45,9 @@ final class ExceptionsTest extends TestCase
         $unresolved = TenantResolutionException::notResolved('[header(X-Tenant-ID)] header X-Tenant-ID absent');
 
         self::assertFailure($invalid, TenancyCode::InvalidTenantId, Protocol::class, '[TN_9200] The tenant identifier is not a canonical UUID (8-4-4-4-12 hexadecimal digits).');
-        self::assertFailure($unresolved, TenancyCode::TenantNotResolved, Protocol::class, '[TN_9201] No resolver identified a tenant: [header(X-Tenant-ID)] header X-Tenant-ID absent');
+        self::assertFailure($unresolved, TenancyCode::TenantNotResolved, Protocol::class, '[TN_9201] No resolver identified a tenant.');
+        self::assertSame('[header(X-Tenant-ID)] header X-Tenant-ID absent', $unresolved->trace);
+        self::assertNull($invalid->trace);
     }
 
     #[Test]
@@ -52,9 +55,11 @@ final class ExceptionsTest extends TestCase
     {
         self::assertFailure(TenantNotFoundException::forId(Tenants::id()), TenancyCode::TenantNotFound, NotFound::class, '[TN_9202] No tenant has the id ' . self::ACME . '.');
         self::assertFailure(TenantNotFoundException::forIdentifier(ResolutionStrategy::Subdomain), TenancyCode::TenantNotFound, NotFound::class, '[TN_9202] No tenant matches the subdomain identifier of the request.');
+        self::assertSame([Tenants::ACME, null], [TenantNotFoundException::forId(Tenants::id())->tenantId?->value, TenantNotFoundException::forId(Tenants::id())->strategy]);
+        self::assertSame([null, ResolutionStrategy::Subdomain], [TenantNotFoundException::forIdentifier(ResolutionStrategy::Subdomain)->tenantId, TenantNotFoundException::forIdentifier(ResolutionStrategy::Subdomain)->strategy]);
     }
 
-    /** ADR-012: the caller may not use the tenant now; Validation stays until 5.0.0. */
+    /** ADR-012: the caller may not use the tenant now; Validation stays until 6.0.0 (ADR-013). */
     #[Test]
     public function aTenantThatMayNotBeServedIsPermissionDenied(): void
     {
@@ -63,6 +68,7 @@ final class ExceptionsTest extends TestCase
         self::assertFailure($failure, TenancyCode::TenantNotActive, Validation::class, '[TN_9203] Tenant ' . self::ACME . ' cannot process requests: its status is suspended.');
         self::assertTrue((new \ReflectionClass($failure))->implementsInterface(PermissionDenied::class));
         self::assertSame(Category::PermissionDenied, Category::of($failure));
+        self::assertSame([Tenants::ACME, TenantStatus::Suspended], [$failure->tenantId?->value, $failure->status]);
     }
 
     #[Test]
@@ -81,15 +87,29 @@ final class ExceptionsTest extends TestCase
         self::assertSame([$second], $deactivation->failures);
         self::assertSame($second, $deactivation->getPrevious());
         self::assertSame([], TenantLifecycleException::noTenantBound()->failures);
+        self::assertSame([Tenants::ACME, Tenants::ACME, null], [$activation->tenantId?->value, $deactivation->tenantId?->value, TenantLifecycleException::noTenantBound()->tenantId]);
     }
 
     #[Test]
     public function badIsolationDataAndBadSubjectsFailValidation(): void
     {
-        self::assertFailure(UnsupportedSubjectException::forScope(CacheScope::class, 'int'), TenancyCode::UnsupportedSubject, Validation::class, '[TN_9220] ' . CacheScope::class . ' cannot apply to a subject of type int.');
-        self::assertFailure(InvalidCacheKeyException::illegalKey('float'), TenancyCode::IllegalCacheKey, Validation::class, '[TN_9221] A PSR-16 key is a string or an integer; float given.');
-        self::assertFailure(InvalidTenantContextException::invalidSchemaName(Tenants::id(), 'must not be empty'), TenancyCode::InvalidSchemaName, Validation::class, '[TN_9222] The schema name of tenant ' . self::ACME . ' must not be empty.');
-        self::assertFailure(InvalidTenantContextException::invalidCachePrefix(Tenants::id()), TenancyCode::InvalidCachePrefix, Validation::class, '[TN_9223] The cache prefix of tenant ' . self::ACME . ' must be one or more of A-Z, a-z, 0-9, _, . and -.');
+        $subject = UnsupportedSubjectException::forScope(CacheScope::class, 'int');
+        $key = InvalidCacheKeyException::illegalKey('float');
+
+        self::assertFailure($subject, TenancyCode::UnsupportedSubject, Validation::class, '[TN_9220] ' . CacheScope::class . ' cannot apply to a subject of type int.');
+        self::assertSame([CacheScope::class, 'int'], [$subject->scope, $subject->givenType]);
+        self::assertFailure($key, TenancyCode::IllegalCacheKey, Validation::class, '[TN_9221] A PSR-16 key is a string or an integer; float given.');
+        self::assertSame('float', $key->givenType);
+
+        foreach ([
+            [InvalidTenantContextException::schemaNameEmpty(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' must not be empty.'],
+            [InvalidTenantContextException::schemaNameWithNulByte(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' must not contain a NUL byte.'],
+            [InvalidTenantContextException::schemaNameTooLong(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' is longer than the 63 bytes PostgreSQL keeps of an identifier.'],
+            [InvalidTenantContextException::invalidCachePrefix(Tenants::id()), TenancyCode::InvalidCachePrefix, 'The cache prefix of tenant ' . self::ACME . ' must be one or more of A-Z, a-z, 0-9, _, . and -.'],
+        ] as [$error, $code, $message]) {
+            self::assertFailure($error, $code, Validation::class, "[TN_{$code->value}] {$message}");
+            self::assertSame(Tenants::ACME, $error->tenantId?->value);
+        }
     }
 
     #[Test]
@@ -109,20 +129,81 @@ final class ExceptionsTest extends TestCase
         );
     }
 
-    #[Test]
-    public function setupMistakesAreConfigurationFailures(): void
+    /** @return iterable<string, array{\Closure(): ConfigurationException, ?string, string}> */
+    public static function setupRules(): iterable
     {
-        self::assertFailure(ConfigurationException::invalidOption('strategy', 'must be a string'), TenancyCode::InvalidOption, Configuration::class, '[TN_9240] The tenancy option "strategy" must be a string.');
-        self::assertFailure(ConfigurationException::invalidBinding(id: 'cache', expected: 'Psr\SimpleCache\CacheInterface', actual: 'array'), TenancyCode::InvalidBinding, Configuration::class, '[TN_9241] The container entry "cache" must be Psr\SimpleCache\CacheInterface; it is array.');
+        yield 'optionUnknown' => [static fn(): ConfigurationException => ConfigurationException::optionUnknown('stratgy', ['strategy', 'header']), 'stratgy', 'The tenancy option "stratgy" is not a tenancy option; the options are strategy, header.'];
+        yield 'strategyUnknown' => [static fn(): ConfigurationException => ConfigurationException::strategyUnknown(), 'strategy', 'The tenancy option "strategy" must be one of schema_search_path, rls_parameter, query_condition.'];
+        yield 'resolversNotAList' => [static fn(): ConfigurationException => ConfigurationException::resolversNotAList(), 'resolvers', 'The tenancy option "resolvers" must be a list of resolver names: ' . implode(', ', array_column(ResolutionStrategy::cases(), 'value')) . '.'];
+        yield 'optionNotAString' => [static fn(): ConfigurationException => ConfigurationException::optionNotAString('header'), 'header', 'The tenancy option "header" must be a string.'];
+        yield 'optionNotAnInteger' => [static fn(): ConfigurationException => ConfigurationException::optionNotAnInteger('path_segment'), 'path_segment', 'The tenancy option "path_segment" must be an integer.'];
+        yield 'hooksNotAListOfIds' => [static fn(): ConfigurationException => ConfigurationException::hooksNotAListOfIds(), 'hooks', 'The tenancy option "hooks" must be a list of container ids.'];
+        yield 'headerNameEmpty' => [static fn(): ConfigurationException => ConfigurationException::headerNameEmpty(), 'header', 'The tenancy option "header" must not be empty.'];
+        yield 'jwtClaimEmpty' => [static fn(): ConfigurationException => ConfigurationException::jwtClaimEmpty(), 'jwt_claim', 'The tenancy option "jwt_claim" must not be empty.'];
+        yield 'subdomainBasePartsBelowOne' => [static fn(): ConfigurationException => ConfigurationException::subdomainBasePartsBelowOne(), 'subdomain_base_parts', 'The tenancy option "subdomain_base_parts" must be 1 or more.'];
+        yield 'pathSegmentBelowOne' => [static fn(): ConfigurationException => ConfigurationException::pathSegmentBelowOne(), 'path_segment', 'The tenancy option "path_segment" must be 1 or more.'];
+        yield 'pathSegmentBelowTwo' => [static fn(): ConfigurationException => ConfigurationException::pathSegmentBelowTwo(), 'path_segment', 'The tenancy option "path_segment" must be 2 or more when a path prefix is required.'];
+        yield 'pathPrefixEmpty' => [static fn(): ConfigurationException => ConfigurationException::pathPrefixEmpty(), 'path_prefix', 'The tenancy option "path_prefix" must not be empty; null disables the prefix check.'];
+        yield 'resolverChainEmpty' => [static fn(): ConfigurationException => ConfigurationException::resolverChainEmpty(), 'resolvers', 'The tenancy option "resolvers" must name at least one resolver.'];
+        yield 'rlsParameterMalformed' => [static fn(): ConfigurationException => ConfigurationException::rlsParameterMalformed(), 'rls_parameter', 'The tenancy option "rls_parameter" must be two SQL identifiers joined by a dot, such as app.tenant_id.'];
+        yield 'cacheSeparatorInvalid' => [static fn(): ConfigurationException => ConfigurationException::cacheSeparatorInvalid(), 'cache separator', 'The tenancy option "cache separator" must be one or more of A-Z, a-z, 0-9, _, . and -.'];
+    }
+
+    /** @param \Closure(): ConfigurationException $build */
+    #[Test]
+    #[DataProvider('setupRules')]
+    public function eachSetupRuleNamesItsOption(\Closure $build, ?string $option, string $message): void
+    {
+        $error = $build();
+
+        self::assertFailure($error, TenancyCode::InvalidOption, Configuration::class, "[TN_9240] {$message}");
+        self::assertSame($option, $error->option);
+        self::assertNull($error->serviceId);
+    }
+
+    #[Test]
+    public function aBindingRuleNamesTheEntryAndTheTypes(): void
+    {
+        $missing = ConfigurationException::bindingMissing(id: 'cache', expectedType: 'Psr\SimpleCache\CacheInterface');
+        $other = ConfigurationException::bindingOfAnotherType(id: 'cache', expectedType: 'Psr\SimpleCache\CacheInterface', givenType: 'array');
+
+        self::assertFailure($missing, TenancyCode::InvalidBinding, Configuration::class, '[TN_9241] The container entry "cache" must be Psr\SimpleCache\CacheInterface; it is not bound.');
+        self::assertSame(['cache', 'Psr\SimpleCache\CacheInterface', null, null], [$missing->serviceId, $missing->expectedType, $missing->givenType, $missing->option]);
+        self::assertFailure($other, TenancyCode::InvalidBinding, Configuration::class, '[TN_9241] The container entry "cache" must be Psr\SimpleCache\CacheInterface; it is array.');
+        self::assertSame(['cache', 'Psr\SimpleCache\CacheInterface', 'array'], [$other->serviceId, $other->expectedType, $other->givenType]);
         self::assertFailure(ConfigurationException::bootBeforeRegister(), TenancyCode::BootBeforeRegister, Configuration::class, '[TN_9242] TenancyServiceProvider::boot() ran before register().');
+    }
+
+    #[Test]
+    public function aLoaderMismatchCarriesBothTenants(): void
+    {
+        $mismatch = TenantLoaderException::contextMismatch(resolved: Tenants::id(), loaded: Tenants::id(Tenants::GLOBEX));
+
+        self::assertSame([Tenants::ACME, Tenants::GLOBEX], [$mismatch->resolvedId?->value, $mismatch->loadedId?->value]);
     }
 
     #[Test]
     public function messagesNeutraliseControlCharactersInIdentifiers(): void
     {
-        $error = ConfigurationException::invalidOption("stra\ntegy", 'is not a tenancy option');
+        $error = ConfigurationException::optionUnknown("stra\ntegy", ['strategy']);
 
-        self::assertSame('[TN_9240] The tenancy option "stra\ntegy" is not a tenancy option.', $error->getMessage());
+        self::assertSame('[TN_9240] The tenancy option "stra\\ntegy" is not a tenancy option; the options are strategy.', $error->getMessage());
+    }
+
+    #[Test]
+    public function theConstructorsThatTakeATextAreDeprecatedAndKeepTheir50Behaviour(): void
+    {
+        foreach ([[ConfigurationException::class, 'invalidOption'], [ConfigurationException::class, 'invalidBinding'], [InvalidTenantContextException::class, 'invalidSchemaName']] as [$class, $method]) {
+            self::assertMatchesRegularExpression('/@deprecated 5\.1\.0 Removed in 6\.0\.0/', (string) new \ReflectionMethod($class, $method)->getDocComment(), $method);
+        }
+
+        foreach ([ConfigurationException::class, InvalidCacheKeyException::class, InvalidTenantContextException::class, TenantLifecycleException::class, TenantLoaderException::class, TenantNotActiveException::class, TenantNotFoundException::class, TenantResolutionException::class, UnsupportedSubjectException::class] as $class) {
+            self::assertMatchesRegularExpression('/@deprecated 5\.1\.0 Private in 6\.0\.0/', (string) new \ReflectionMethod($class, '__construct')->getDocComment(), $class);
+        }
+
+        self::assertSame('[TN_9240] The tenancy option "strategy" must be a string.', ConfigurationException::invalidOption('strategy', 'must be a string')->getMessage());
+        self::assertSame('[TN_9241] The container entry "cache" must be Psr\SimpleCache\CacheInterface; it is array.', ConfigurationException::invalidBinding(id: 'cache', expected: 'Psr\SimpleCache\CacheInterface', actual: 'array')->getMessage());
+        self::assertSame('[TN_9222] The schema name of tenant ' . self::ACME . ' must not be empty.', InvalidTenantContextException::invalidSchemaName(Tenants::id(), 'must not be empty')->getMessage());
     }
 
     #[Test]

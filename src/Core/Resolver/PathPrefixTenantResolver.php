@@ -45,15 +45,15 @@ final readonly class PathPrefixTenantResolver implements TenantResolver
         private ?string $requiredPrefix = 'tenants',
     ) {
         if ($segmentIndex < 1) {
-            throw ConfigurationException::invalidOption('path_segment', 'must be 1 or more');
+            throw ConfigurationException::pathSegmentBelowOne();
         }
 
         if ($requiredPrefix === '') {
-            throw ConfigurationException::invalidOption('path_prefix', 'must not be empty; null disables the prefix check');
+            throw ConfigurationException::pathPrefixEmpty();
         }
 
         if ($requiredPrefix !== null && $segmentIndex < 2) {
-            throw ConfigurationException::invalidOption('path_segment', 'must be 2 or more when a path prefix is required');
+            throw ConfigurationException::pathSegmentBelowTwo();
         }
     }
 

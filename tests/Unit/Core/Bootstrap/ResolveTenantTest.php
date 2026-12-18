@@ -12,6 +12,7 @@ use KaririCode\Tenancy\Enum\TenantStatus;
 use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Exception\TenancyException;
 use KaririCode\Tenancy\Exception\TenantLifecycleException;
+use KaririCode\Tenancy\Exception\TenantResolutionException;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
 use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
@@ -66,7 +67,9 @@ final class ResolveTenantTest extends TestCase
         $error = $this->failure(fn() => $this->byHeader()->bootstrap(new ServerRequest('GET', '/')));
 
         self::assertSame(TenancyCode::TenantNotResolved, $error->errorCode);
-        self::assertSame('[TN_9201] No resolver identified a tenant: header X-Tenant-ID absent', $error->getMessage());
+        self::assertSame('[TN_9201] No resolver identified a tenant.', $error->getMessage());
+        self::assertInstanceOf(TenantResolutionException::class, $error);
+        self::assertSame('header X-Tenant-ID absent', $error->trace);
         self::assertNull($this->registry->currentOrNull());
     }
 

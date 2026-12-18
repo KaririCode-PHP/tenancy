@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Exception;
 
 use KaririCode\Exception\RuntimeException;
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Tenancy\ValueObject\TenantId;
 use Throwable;
 
@@ -46,6 +47,17 @@ final class TenantLifecycleException extends RuntimeException implements Tenancy
     /** @var list<Throwable> */
     public private(set) array $failures = [];
 
+    /** The tenant being activated or released. */
+    public private(set) ?TenantId $tenantId = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     public static function noTenantBound(): self
     {
         return new self(TenancyCode::NoTenantBound, 'No tenant is bound: tenant-scoped code ran before TenantMiddleware or TenantRegistry::set().');
@@ -54,34 +66,28 @@ final class TenantLifecycleException extends RuntimeException implements Tenancy
     /** @param non-empty-list<Throwable> $failures the activation failure first, then any failure of the rollback */
     public static function activationFailed(TenantId $id, array $failures): self
     {
-        return self::withFailures(
-            error: new self(
-                errorCode: TenancyCode::HookActivationFailed,
-                message: 'A lifecycle hook failed while tenant ' . self::quote($id->value) . ' was activated; the hooks already activated were deactivated and no tenant is bound.',
-                previous: $failures[0],
-            ),
-            failures: $failures,
+        $failed = new self(
+            errorCode: TenancyCode::HookActivationFailed,
+            message: 'A lifecycle hook failed while tenant ' . self::quote($id->value) . ' was activated; the hooks already activated were deactivated and no tenant is bound.',
+            previous: $failures[0],
         );
+        $failed->failures = $failures;
+        $failed->tenantId = $id;
+
+        return $failed;
     }
 
     /** @param non-empty-list<Throwable> $failures */
     public static function deactivationFailed(TenantId $id, array $failures): self
     {
-        return self::withFailures(
-            error: new self(
-                errorCode: TenancyCode::HookDeactivationFailed,
-                message: 'Lifecycle hooks failed while tenant ' . self::quote($id->value) . ' was released; no tenant is bound, but the resources those hooks manage may keep its state: recycle the worker.',
-                previous: $failures[0],
-            ),
-            failures: $failures,
+        $failed = new self(
+            errorCode: TenancyCode::HookDeactivationFailed,
+            message: 'Lifecycle hooks failed while tenant ' . self::quote($id->value) . ' was released; no tenant is bound, but the resources those hooks manage may keep its state: recycle the worker.',
+            previous: $failures[0],
         );
-    }
+        $failed->failures = $failures;
+        $failed->tenantId = $id;
 
-    /** @param non-empty-list<Throwable> $failures */
-    private static function withFailures(self $error, array $failures): self
-    {
-        $error->failures = $failures;
-
-        return $error;
+        return $failed;
     }
 }

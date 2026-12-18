@@ -44,7 +44,7 @@ final readonly class HeaderTenantResolver implements TenantResolver
     public function __construct(private string $headerName = 'X-Tenant-ID')
     {
         if (trim($headerName) === '') {
-            throw ConfigurationException::invalidOption('header', 'must not be empty');
+            throw ConfigurationException::headerNameEmpty();
         }
     }
 

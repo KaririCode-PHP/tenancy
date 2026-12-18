@@ -62,7 +62,7 @@ final readonly class DatabaseScope implements TenantScope
         public string $rlsParameter = 'app.tenant_id',
     ) {
         if (preg_match(self::CUSTOM_PARAMETER, $rlsParameter) !== 1) {
-            throw ConfigurationException::invalidOption('rls_parameter', 'must be two SQL identifiers joined by a dot, such as app.tenant_id');
+            throw ConfigurationException::rlsParameterMalformed();
         }
     }
 

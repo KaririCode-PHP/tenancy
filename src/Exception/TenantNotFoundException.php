@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Exception;
 
 use KaririCode\Exception\NotFoundException;
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\ValueObject\TenantId;
 
@@ -35,13 +36,33 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  */
 final class TenantNotFoundException extends NotFoundException implements TenancyException
 {
+    /** The id no tenant has, when the request named one. */
+    public private(set) ?TenantId $tenantId = null;
+
+    /** The resolver whose identifier no tenant matches, when a mapper translated it. */
+    public private(set) ?ResolutionStrategy $strategy = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     public static function forId(TenantId $id): self
     {
-        return new self(TenancyCode::TenantNotFound, 'No tenant has the id ' . self::quote($id->value) . '.');
+        $missing = new self(TenancyCode::TenantNotFound, 'No tenant has the id ' . self::quote($id->value) . '.');
+        $missing->tenantId = $id;
+
+        return $missing;
     }
 
     public static function forIdentifier(ResolutionStrategy $strategy): self
     {
-        return new self(TenancyCode::TenantNotFound, "No tenant matches the {$strategy->value} identifier of the request.");
+        $missing = new self(TenancyCode::TenantNotFound, "No tenant matches the {$strategy->value} identifier of the request.");
+        $missing->strategy = $strategy;
+
+        return $missing;
     }
 }

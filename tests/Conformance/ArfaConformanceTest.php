@@ -42,7 +42,7 @@ final class ArfaConformanceTest extends TestCase
 
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class, PermissionDenied::class];
 
-    /** ADR-012: the exceptions that keep a second family until 5.0.0, and the families they keep. */
+    /** ADR-012, ADR-013: the exceptions that keep a second family until 6.0.0, and the families they keep. */
     private const array TRANSITIONAL_FAMILIES = [
         'Exception/TenantNotActiveException.php' => [Validation::class, PermissionDenied::class],
     ];

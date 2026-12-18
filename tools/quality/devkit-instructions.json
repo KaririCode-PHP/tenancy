@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "tenancy-resolve/jit": {
+            "instructions": 15855561,
+            "ratio": null
+        },
+        "tenancy-resolve/opcache": {
+            "instructions": 23684092,
+            "ratio": null
+        }
+    }
+}

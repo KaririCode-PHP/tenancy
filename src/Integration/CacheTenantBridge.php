@@ -123,7 +123,7 @@ final readonly class CacheTenantBridge implements CacheInterface
      *
      * @throws InvalidCacheKeyException 9221 for a key that is neither a string nor an integer
      *
-     * @psalm-suppress MixedAssignment PSR-16 values are opaque and pass through untouched
+     * @psalm-suppress MixedAssignment PSR-16 values are opaque and pass through untouched, and Psalm reports any mixed assignment (E-077)
      */
     #[\Override]
     public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool

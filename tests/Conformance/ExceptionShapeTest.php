@@ -37,22 +37,43 @@ final class ExceptionShapeTest extends TestCase
     private const array OPEN_UNTIL_NEXT_MAJOR = [];
 
     /** Exceptions whose public constructor stays, deprecated, until the next major release. */
-    private const array PUBLIC_CONSTRUCTORS = [];
+    private const array PUBLIC_CONSTRUCTORS = [
+        // ADR-013: each inherited the public constructor of its kariricode/exception base; private in 6.0.0.
+        \KaririCode\Tenancy\Exception\ConfigurationException::class,
+        \KaririCode\Tenancy\Exception\InvalidCacheKeyException::class,
+        \KaririCode\Tenancy\Exception\InvalidTenantContextException::class,
+        \KaririCode\Tenancy\Exception\TenantLifecycleException::class,
+        \KaririCode\Tenancy\Exception\TenantLoaderException::class,
+        \KaririCode\Tenancy\Exception\TenantNotActiveException::class,
+        \KaririCode\Tenancy\Exception\TenantNotFoundException::class,
+        \KaririCode\Tenancy\Exception\TenantResolutionException::class,
+        \KaririCode\Tenancy\Exception\UnsupportedSubjectException::class,
+    ];
 
     /** Exceptions that carry several codes until the next major release gives each its own class: class => codes. */
-    private const array SEVERAL_CODES = [];
+    private const array SEVERAL_CODES = [
+        // ADR-013: 6.0.0 gives each failure its own class.
+        \KaririCode\Tenancy\Exception\ConfigurationException::class => [9240, 9241, 9242],
+        \KaririCode\Tenancy\Exception\InvalidTenantContextException::class => [9222, 9223],
+        \KaririCode\Tenancy\Exception\TenantLifecycleException::class => [9210, 9211, 9212],
+        \KaririCode\Tenancy\Exception\TenantResolutionException::class => [9200, 9201],
+    ];
 
     /** Methods outside an exception that return one: adapters that map a caught failure at a boundary (§8.4). */
     private const array ADAPTERS = [];
 
     /** Names that a vendor interface, a protocol or a specification imposes (§18, E-089): name => what imposes it. */
-    private const array IMPOSED_NAMES = [];
+    private const array IMPOSED_NAMES = [
+        'KaririCode\\Tenancy\\Integration\\CacheTenantBridge::setMultiple' => 'PSR-16 CacheInterface names it setMultiple and has it return bool (ADR-006, ADR-013)',
+    ];
 
     /** Names that contradict their declarations, deprecated until the next major release renames them (E-089). */
     private const array CONTRADICTING_NAMES = [];
 
-    /** Value objects a named constructor takes, built for the samples with their static of(): class => the argument. */
-    private const array VALUE_SAMPLES = [];
+    /** Value objects a named constructor takes, built for the samples with their static of() or fromString(): class => the argument. */
+    private const array VALUE_SAMPLES = [
+        \KaririCode\Tenancy\ValueObject\TenantId::class => '018f6e2c-1b2a-7c3d-8e4f-5a6b7c8d9e0f',
+    ];
 
     /** The parameter names that would let a caller write the text (§8.4, E-073). */
     private const string TEXT = '/\A(?:reason|rule|message|text|detail|details|requirement|description|why|hint|explanation)\z/';
@@ -350,7 +371,7 @@ final class ExceptionShapeTest extends TestCase
             class_exists($name) && is_a($name, Throwable::class, allow_string: true) && (new ReflectionClass($name))->isInternal()
                 => static fn(): object => (new ReflectionClass($name))->newInstance('sample'),
             (class_exists($name) || interface_exists($name)) && is_a($name, Throwable::class, allow_string: true) => self::packageFailure($name),
-            \array_key_exists($name, self::valueSamples()) => static fn(): mixed => new \ReflectionMethod($name, 'of')->invoke(null, self::valueSamples()[$name]),
+            \array_key_exists($name, self::valueSamples()) => static fn(): mixed => new \ReflectionMethod($name, method_exists($name, 'of') ? 'of' : 'fromString')->invoke(null, self::valueSamples()[$name]),
             class_exists($name) && self::builtFromBuiltins($name) => static fn(): object => (new ReflectionClass($name))->newInstanceArgs(self::builtinArguments($name)),
             default => null,
         };

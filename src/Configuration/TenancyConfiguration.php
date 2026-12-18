@@ -81,7 +81,7 @@ final readonly class TenancyConfiguration
     {
         foreach (array_keys($section) as $option) {
             if (!in_array(needle: $option, haystack: self::OPTIONS, strict: true)) {
-                throw ConfigurationException::invalidOption((string) $option, 'is not a tenancy option; the options are ' . implode(', ', self::OPTIONS));
+                throw ConfigurationException::optionUnknown((string) $option, self::OPTIONS);
             }
         }
 
@@ -118,22 +118,22 @@ final readonly class TenancyConfiguration
     {
         $strategy = is_string($value) ? DatabaseIsolationStrategy::tryFrom($value) : null;
 
-        return $strategy ?? throw ConfigurationException::invalidOption($option, 'must be one of ' . implode(', ', array_column(DatabaseIsolationStrategy::cases(), 'value')));
+        return $strategy ?? throw ConfigurationException::strategyUnknown();
     }
 
     /** @return list<ResolutionStrategy> */
     private static function resolvers(mixed $value, string $option): array
     {
-        $error = ConfigurationException::invalidOption($option, 'must be a list of resolver names: ' . implode(', ', array_column(ResolutionStrategy::cases(), 'value')));
+        if (!is_array($value) || !array_is_list($value)) {
+            throw ConfigurationException::resolversNotAList();
+        }
 
-        return is_array($value) && array_is_list($value)
-            ? array_map(static fn(mixed $name): ResolutionStrategy => (is_string($name) ? ResolutionStrategy::tryFrom($name) : null) ?? throw $error, $value)
-            : throw $error;
+        return array_map(static fn(mixed $name): ResolutionStrategy => (is_string($name) ? ResolutionStrategy::tryFrom($name) : null) ?? throw ConfigurationException::resolversNotAList(), $value);
     }
 
     private static function text(mixed $value, string $option): string
     {
-        return is_string($value) ? $value : throw ConfigurationException::invalidOption($option, 'must be a string');
+        return is_string($value) ? $value : throw ConfigurationException::optionNotAString($option);
     }
 
     private static function optionalText(mixed $value, string $option): ?string
@@ -143,16 +143,16 @@ final readonly class TenancyConfiguration
 
     private static function integer(mixed $value, string $option): int
     {
-        return is_int($value) ? $value : throw ConfigurationException::invalidOption($option, 'must be an integer');
+        return is_int($value) ? $value : throw ConfigurationException::optionNotAnInteger($option);
     }
 
     /** @return list<string> */
     private static function hooks(mixed $value, string $option): array
     {
-        $error = ConfigurationException::invalidOption($option, 'must be a list of container ids');
+        if (!is_array($value) || !array_is_list($value)) {
+            throw ConfigurationException::hooksNotAListOfIds();
+        }
 
-        return is_array($value) && array_is_list($value)
-            ? array_map(static fn(mixed $id): string => is_string($id) && $id !== '' ? $id : throw $error, $value)
-            : throw $error;
+        return array_map(static fn(mixed $id): string => is_string($id) && $id !== '' ? $id : throw ConfigurationException::hooksNotAListOfIds(), $value);
     }
 }

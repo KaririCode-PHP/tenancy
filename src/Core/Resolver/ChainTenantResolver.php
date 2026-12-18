@@ -53,7 +53,7 @@ final readonly class ChainTenantResolver implements TenantResolver
         private LoggerInterface $logger = new NullLogger(),
     ) {
         if ($resolvers === []) {
-            throw ConfigurationException::invalidOption('resolvers', 'must name at least one resolver');
+            throw ConfigurationException::resolverChainEmpty();
         }
     }
 
