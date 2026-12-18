@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Exception;
 
 use KaririCode\Exception\ValidationException;
+use KaririCode\Exception\ErrorCode;
 
 // ── Exception: UnsupportedSubjectException ───────────────────────────
 // A scope was asked to apply to a subject it cannot transform (9220).
@@ -32,8 +33,26 @@ use KaririCode\Exception\ValidationException;
  */
 final class UnsupportedSubjectException extends ValidationException implements TenancyException
 {
+    /** The scope that refused the subject. */
+    public private(set) ?string $scope = null;
+
+    /** The debug type of the subject. */
+    public private(set) ?string $givenType = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     public static function forScope(string $scope, string $type): self
     {
-        return new self(TenancyCode::UnsupportedSubject, "{$scope} cannot apply to a subject of type {$type}.");
+        $unsupported = new self(TenancyCode::UnsupportedSubject, "{$scope} cannot apply to a subject of type {$type}.");
+        $unsupported->scope = $scope;
+        $unsupported->givenType = $type;
+
+        return $unsupported;
     }
 }

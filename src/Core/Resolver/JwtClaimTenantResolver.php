@@ -53,7 +53,7 @@ final readonly class JwtClaimTenantResolver implements TenantResolver
     public function __construct(private string $claimName = 'tenant_id')
     {
         if ($claimName === '') {
-            throw ConfigurationException::invalidOption('jwt_claim', 'must not be empty');
+            throw ConfigurationException::jwtClaimEmpty();
         }
     }
 

@@ -44,7 +44,7 @@ final readonly class SubdomainTenantResolver implements TenantResolver
     public function __construct(private int $baseDomainParts = 2)
     {
         if ($baseDomainParts < 1) {
-            throw ConfigurationException::invalidOption('subdomain_base_parts', 'must be 1 or more');
+            throw ConfigurationException::subdomainBasePartsBelowOne();
         }
     }
 

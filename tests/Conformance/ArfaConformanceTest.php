@@ -42,7 +42,7 @@ final class ArfaConformanceTest extends TestCase
 
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class, PermissionDenied::class];
 
-    /** ADR-012: the exceptions that keep a second family until 5.0.0, and the families they keep. */
+    /** ADR-012, ADR-013: the exceptions that keep a second family until 6.0.0, and the families they keep. */
     private const array TRANSITIONAL_FAMILIES = [
         'Exception/TenantNotActiveException.php' => [Validation::class, PermissionDenied::class],
     ];
@@ -467,7 +467,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.6.0', 'error-code-range' => 'TN 9200–9299'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.8.1', 'error-code-range' => 'TN 9200–9299'],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -673,7 +673,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(12, $adrs);
+        self::assertCount(13, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

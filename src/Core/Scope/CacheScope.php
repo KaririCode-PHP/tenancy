@@ -50,7 +50,7 @@ final readonly class CacheScope implements TenantScope
     public function __construct(private string $separator = '.')
     {
         if (preg_match(self::SEPARATOR, $separator) !== 1) {
-            throw ConfigurationException::invalidOption('cache separator', 'must be one or more of A-Z, a-z, 0-9, _, . and -');
+            throw ConfigurationException::cacheSeparatorInvalid();
         }
     }
 

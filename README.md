@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Resolves the tenant of each request and isolates its database connections, caches and logs.
 
@@ -311,7 +312,7 @@ Every exception implements `TenancyException`, carries a code from TN
 |---|---|---|---|
 | 9200, 9201 | `TenantResolutionException` (not a UUID, no tenant in the request) | Protocol | 400 |
 | 9202 | `TenantNotFoundException` | NotFound | 404 |
-| 9203 | `TenantNotActiveException` | PermissionDenied (and Validation until 5.0.0, ADR-012) | 403 |
+| 9203 | `TenantNotActiveException` | PermissionDenied (and Validation until 6.0.0, ADR-012, ADR-013) | 403 |
 | 9210–9212 | `TenantLifecycleException` (no tenant bound, a hook failed) | Runtime | 500 |
 | 9220 | `UnsupportedSubjectException` | Validation | — |
 | 9221 | `InvalidCacheKeyException` (also PSR-16's `InvalidArgumentException`) | Validation | — |
@@ -320,7 +321,10 @@ Every exception implements `TenancyException`, carries a code from TN
 | 9240–9242 | `ConfigurationException` (option, binding, boot order) | Configuration | — |
 
 Messages name tenant ids, statuses, options and types, never request
-values.
+values. Each named constructor states one rule, and what a handler needs
+is in typed properties: `$tenantId`, `$status`, `$strategy`, `$trace`
+(why each resolver declined), `$option`, `$serviceId`, `$expectedType`,
+`$givenType`, `$scope`, `$resolvedId` and `$loadedId` (ADR-013).
 
 ## Service provider and configuration
 
@@ -369,22 +373,22 @@ has them. SPEC-001 §7 is the full reference.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | TN 9200–9299 |
 
 ## Compatibility
 
-The 44 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 44 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with
+The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with
 the configs committed at the root; there is no QA tool in `require-dev`
 (only kariricode/database and nyholm/psr7, which the suites run
 against), no Docker and no Makefile.
@@ -395,13 +399,15 @@ kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
+composer perf-cachegrind  # the request lane's instructions, with OPcache and with JIT, where Valgrind is installed
 ```
 
 | Gate | Result |
 |---|---|
 | Tests | unit, integration and conformance suites; 100 % of lines covered |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V460](docs/quality/QD-V460-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
+| Instruction counts | the lane `tenancy-resolve` within 1% of [its baseline](tools/quality/devkit-instructions.json), where Valgrind is installed (ADR-013) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
@@ -410,7 +416,8 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 ## Documentation
 
 - [SPEC-001: kariricode/tenancy 5.0.0](docs/spec/SPEC-001-tenancy.md)
-- [Architecture decision records](docs/adr) (12)
+- [Architecture decision records](docs/adr) (13)
+- [QD-V480-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
 

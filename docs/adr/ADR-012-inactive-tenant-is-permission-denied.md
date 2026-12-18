@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.3.0; amends ADR-008 (the family of `TenantNotActiveException`)
+Accepted — V4.3.0; amends ADR-008 (the family of `TenantNotActiveException`); amended by ADR-013 (the Validation base stays until 6.0.0)
 
 ## Date
 

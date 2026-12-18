@@ -6,6 +6,59 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-013). Nothing a 5.0
+caller uses is removed; codes, families and message wording stay, except
+the message of `notResolved()`, which no longer repeats the trace.
+
+### Added
+
+- One named constructor per rule (§8.4, E-073): in `ConfigurationException`,
+  `optionUnknown()`, `strategyUnknown()`, `resolversNotAList()`,
+  `optionNotAString()`, `optionNotAnInteger()`, `hooksNotAListOfIds()`,
+  `headerNameEmpty()`, `jwtClaimEmpty()`, `subdomainBasePartsBelowOne()`,
+  `pathSegmentBelowOne()`, `pathSegmentBelowTwo()`, `pathPrefixEmpty()`,
+  `resolverChainEmpty()`, `rlsParameterMalformed()`,
+  `cacheSeparatorInvalid()`, `bindingMissing()` and `bindingOfAnotherType()`;
+  in `InvalidTenantContextException`, `schemaNameEmpty()`,
+  `schemaNameWithNulByte()` and `schemaNameTooLong()`.
+- Typed failure data, `public private(set)`: `$tenantId`, `$status`,
+  `$strategy`, `$trace`, `$resolvedId`, `$loadedId`, `$scope`,
+  `$givenType`, `$option`, `$serviceId`, `$expectedType`.
+- The lane `tenancy-resolve` and `composer perf-cachegrind` (§13.4, E-078,
+  E-094): 1,000 requests per pass through `TenantMiddleware`, every answer
+  read; 23,684,092 instructions with OPcache and 15,855,561 with JIT per
+  pass on PHP 8.4.28, as in 5.0.0.
+- `ExceptionShapeTest` and `TestNamesTest` in the conformance suite.
+
+### Changed
+
+- Every call site throws the constructor of its rule where it finds the
+  fault; `TenancyConfiguration` no longer builds an exception before it
+  knows it will throw it, and `TenantContext` checks the schema name in its
+  constructor (E-074).
+- `TenantResolutionException::notResolved()` states the rule in its
+  message and keeps the resolution trace in `$trace`.
+- The two inline overrides name the analyser limitation beside them
+  (E-077); `CacheTenantBridge::setMultiple` keeps the name PSR-16 imposes
+  (E-089).
+- The test with a `test` prefix takes the name of the behaviour it checks
+  (§19.8, E-091).
+- The Validation base of `TenantNotActiveException` stays until 6.0.0:
+  5.0.0 moved namespaces only, and dropping it in a minor release would
+  break `catch (Validation)` (ADR-012, ADR-013).
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by
+  SHA-256; `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `ConfigurationException::invalidOption()` and `invalidBinding()`,
+  `InvalidTenantContextException::invalidSchemaName()`, which take a text:
+  removed in 6.0.0.
+- The public constructor of every exception, which each inherited from its
+  `kariricode/exception` base: private in 6.0.0.
+
 ## [5.0.0] - 2026-12-17
 
 The folders of `src/` follow the project structure of the KaririCode

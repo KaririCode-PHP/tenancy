@@ -213,14 +213,14 @@ final class TenancyServiceProvider implements ServiceProvider
     private static function resolve(BindableContainer $container, string $id, string $type): object
     {
         if (!$container->has($id)) {
-            throw ConfigurationException::invalidBinding(id: $id, expected: $type, actual: 'not bound');
+            throw ConfigurationException::bindingMissing(id: $id, expectedType: $type);
         }
 
-        /** @var mixed $service */
+        /** @var mixed $service Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077) */
         $service = $container->get($id);
 
         return $service instanceof $type
             ? $service
-            : throw ConfigurationException::invalidBinding(id: $id, expected: $type, actual: get_debug_type($service));
+            : throw ConfigurationException::bindingOfAnotherType(id: $id, expectedType: $type, givenType: get_debug_type($service));
     }
 }

@@ -66,10 +66,16 @@ final readonly class TenantContext implements Stringable
         public string $cachePrefix,
         public array $metadata = [],
     ) {
-        $constraint = self::schemaNameConstraint($schemaName);
+        if ($schemaName === '') {
+            throw InvalidTenantContextException::schemaNameEmpty($id);
+        }
 
-        if ($constraint !== null) {
-            throw InvalidTenantContextException::invalidSchemaName($id, $constraint);
+        if (str_contains($schemaName, "\0")) {
+            throw InvalidTenantContextException::schemaNameWithNulByte($id);
+        }
+
+        if (strlen($schemaName) > self::MAX_SCHEMA_NAME_BYTES) {
+            throw InvalidTenantContextException::schemaNameTooLong($id);
         }
 
         if (preg_match(self::CACHE_PREFIX, $cachePrefix) !== 1) {
@@ -125,15 +131,5 @@ final readonly class TenantContext implements Stringable
     public function __toString(): string
     {
         return sprintf('TenantContext(%s, %s, %s)', $this->id->value, $this->name, $this->status->value);
-    }
-
-    private static function schemaNameConstraint(string $schemaName): ?string
-    {
-        return match (true) {
-            $schemaName === '' => 'must not be empty',
-            str_contains($schemaName, "\0") => 'must not contain a NUL byte',
-            strlen($schemaName) > self::MAX_SCHEMA_NAME_BYTES => 'is longer than the 63 bytes PostgreSQL keeps of an identifier',
-            default => null,
-        };
     }
 }

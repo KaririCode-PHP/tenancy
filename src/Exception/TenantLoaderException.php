@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Exception;
 
 use KaririCode\Exception\RuntimeException;
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Tenancy\ValueObject\TenantId;
 
 // ── Exception: TenantLoaderException ─────────────────────────────────
@@ -32,8 +33,26 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  */
 final class TenantLoaderException extends RuntimeException implements TenancyException
 {
+    /** The tenant the request resolved to. */
+    public private(set) ?TenantId $resolvedId = null;
+
+    /** The tenant whose context the loader returned. */
+    public private(set) ?TenantId $loadedId = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-013).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     public static function contextMismatch(TenantId $resolved, TenantId $loaded): self
     {
-        return new self(TenancyCode::LoaderContextMismatch, 'The tenant loader returned the context of ' . self::quote($loaded->value) . ' for tenant ' . self::quote($resolved->value) . '; nothing was bound.');
+        $mismatch = new self(TenancyCode::LoaderContextMismatch, 'The tenant loader returned the context of ' . self::quote($loaded->value) . ' for tenant ' . self::quote($resolved->value) . '; nothing was bound.');
+        $mismatch->resolvedId = $resolved;
+        $mismatch->loadedId = $loaded;
+
+        return $mismatch;
     }
 }
