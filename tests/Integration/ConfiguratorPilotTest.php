@@ -56,11 +56,23 @@ final class ConfiguratorPilotTest extends TestCase
     #[Test]
     public function registerAndBootOpenNoDatabaseConnection(): void
     {
-        $opened = 0;
-        $connection = $this->createStub(Connection::class);
+        $connections = new class {
+            private int $opened = 0;
+
+            public function open(): void
+            {
+                ++$this->opened;
+            }
+
+            public function opened(): int
+            {
+                return $this->opened;
+            }
+        };
+        $connection = self::createStub(Connection::class);
         $container = new MemoryContainer();
-        $container->bind(abstract: Connection::class, concrete: static function () use (&$opened, $connection): Connection {
-            ++$opened;
+        $container->bind(abstract: Connection::class, concrete: static function () use ($connections, $connection): Connection {
+            $connections->open();
 
             return $connection;
         });
@@ -69,9 +81,9 @@ final class ConfiguratorPilotTest extends TestCase
         $provider->register($container);
         $provider->boot();
 
-        self::assertSame(0, $opened);
+        self::assertSame(0, $connections->opened());
         self::assertInstanceOf(DatabaseConnectionHook::class, $container->get(DatabaseConnectionHook::class));
-        self::assertSame(1, $opened);
+        self::assertSame(1, $connections->opened());
     }
 
     /**
