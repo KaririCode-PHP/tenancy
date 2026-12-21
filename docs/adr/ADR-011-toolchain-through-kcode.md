@@ -38,7 +38,7 @@ scan and the SBOM.
   `composer sbom` runs `kcode sbom`.
 - `require-dev` holds only the packages the suites run against,
   kariricode/database (the `Connection` of DatabaseConnectionHook) and
-  nyholm/psr7 (real PSR-7 requests and a PSR-17 factory); no QA tool.
+  kariricode/http (real PSR-7 requests and a PSR-17 factory); no QA tool.
 - kariricode/runtime is not on Packagist yet, so the suites, PHPStan,
   Psalm and Infection read stand-ins of its contract (ADR-001).
 - CI pins kcode 1.3.1 by version and SHA-256 and every action by commit

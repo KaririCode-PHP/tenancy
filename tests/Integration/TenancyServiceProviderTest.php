@@ -8,19 +8,14 @@ use ArrayObject;
 use KaririCode\Contract\Context\ContextStorage;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Contract\Result;
+use KaririCode\Http\Core\Factory\HttpFactory;
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Runtime\Core\Sandbox\RequestSandbox;
-use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
-use KaririCode\Tenancy\Integration\CacheTenantBridge;
-use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
-use KaririCode\Tenancy\Integration\LogTenantBridge;
-use KaririCode\Tenancy\Integration\OrmTenantBridge;
 use KaririCode\Tenancy\Configuration\TenancyConfiguration;
 use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
 use KaririCode\Tenancy\Contract\TenantLoader;
-use KaririCode\Tenancy\Exception\ConfigurationException;
-use KaririCode\Tenancy\Exception\TenancyCode;
+use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
-use KaririCode\Tenancy\Provider\TenancyServiceProvider;
 use KaririCode\Tenancy\Core\Registry\ProcessContextStorage;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
@@ -28,6 +23,13 @@ use KaririCode\Tenancy\Core\Scope\CacheScope;
 use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 use KaririCode\Tenancy\Core\Scope\DatabaseScope;
 use KaririCode\Tenancy\Core\Scope\LogScope;
+use KaririCode\Tenancy\Exception\ConfigurationException;
+use KaririCode\Tenancy\Exception\TenancyCode;
+use KaririCode\Tenancy\Integration\CacheTenantBridge;
+use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
+use KaririCode\Tenancy\Integration\LogTenantBridge;
+use KaririCode\Tenancy\Integration\OrmTenantBridge;
+use KaririCode\Tenancy\Provider\TenancyServiceProvider;
 use KaririCode\Tenancy\Tests\Support\MapIdentifierMapper;
 use KaririCode\Tenancy\Tests\Support\MapLoader;
 use KaririCode\Tenancy\Tests\Support\MemoryCache;
@@ -37,8 +39,6 @@ use KaririCode\Tenancy\Tests\Support\RecordingHook;
 use KaririCode\Tenancy\Tests\Support\RecordingLogger;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\CurrentTenant;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -55,7 +55,7 @@ final class TenancyServiceProviderTest extends TestCase
     {
         $this->container = new MemoryContainer();
         $this->container->instance(TenantLoader::class, new MapLoader(Tenants::acme(), Tenants::globex()));
-        $this->container->instance(ResponseFactoryInterface::class, new Psr17Factory());
+        $this->container->instance(ResponseFactoryInterface::class, new HttpFactory());
     }
 
     #[Test]

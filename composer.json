@@ -41,7 +41,7 @@
     },
     "require-dev": {
         "kariricode/database": "^5.0",
-        "nyholm/psr7": "^1.8.2"
+        "kariricode/http": "^6.1"
     },
     "suggest": {
         "kariricode/database": "Its Connection is what DatabaseConnectionHook sets search_path or the row-level security parameter on (^5.0)",

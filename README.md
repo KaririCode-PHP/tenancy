@@ -397,7 +397,7 @@ The 44 public types tagged `@api` are covered: within 5.x, a release does not re
 
 The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with
 the configs committed at the root; there is no QA tool in `require-dev`
-(only kariricode/database and nyholm/psr7, which the suites run
+(only kariricode/database and kariricode/http, which the suites run
 against), no Docker and no Makefile.
 
 ```bash

@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
+  development dependency is a KaririCode package.
+
 ## [5.2.0] - 2026-12-18
 
 ### Added

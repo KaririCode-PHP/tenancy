@@ -15,6 +15,8 @@ declare(strict_types=1);
  * one fails (ADR-013).
  */
 
+use KaririCode\Http\Core\Factory\HttpFactory;
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Tenancy\Contract\TenantLoader;
 use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
@@ -24,8 +26,6 @@ use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
 use KaririCode\Tenancy\Enum\TenantStatus;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use KaririCode\Tenancy\ValueObject\TenantId;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -55,10 +55,10 @@ $loader = new readonly class ($tenants) implements TenantLoader {
 };
 
 $registry = new TenantRegistry();
-$factory = new Psr17Factory();
+$factory = new HttpFactory();
 $middleware = new TenantMiddleware(new ResolveTenant(new ChainTenantResolver([new HeaderTenantResolver()]), $registry, $loader), $factory);
 $handler = new readonly class ($registry, $factory) implements RequestHandlerInterface {
-    public function __construct(private TenantRegistry $registry, private Psr17Factory $factory) {}
+    public function __construct(private TenantRegistry $registry, private HttpFactory $factory) {}
 
     #[\Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
