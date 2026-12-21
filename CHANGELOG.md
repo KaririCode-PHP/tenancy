@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-21
+
 ### Added
 
 - Pilot of the kariricode/configurator entry (`tests/Integration/ConfiguratorPilotTest.php`): with no `tenancy` section `TenancyConfiguration::fromConfig()` gives the constructor defaults, overrides keep the other defaults, invalid values are refused, and `register()` plus `boot()` resolve no database `Connection` until `DatabaseConnectionHook` is built. No runtime change and no `ConfigProvider`; `kariricode/configurator` joins `require-dev`, and the README documents the entry.
@@ -14,6 +16,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
   development dependency is a KaririCode package.
+
+## [5.2.1] - 2026-12-20
+
+### Changed
+
+- SECURITY.md: private vulnerability reports go to security@kariricode.org,
+  and a "Policy boundaries" section states what the policy covers.
+  Documentation only; no runtime changes.
 
 ## [5.2.0] - 2026-12-18
 
