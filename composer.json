@@ -40,6 +40,7 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
+        "kariricode/configurator": "^6.0.1",
         "kariricode/database": "^5.0",
         "kariricode/http": "^6.1"
     },
