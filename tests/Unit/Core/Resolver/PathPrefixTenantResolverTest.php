@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Tenancy\Tests\Unit\Core\Resolver;
 
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Tenancy\Core\Resolver\PathPrefixTenantResolver;
 use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Exception\ConfigurationException;
 use KaririCode\Tenancy\Exception\TenancyCode;
-use KaririCode\Tenancy\Core\Resolver\PathPrefixTenantResolver;
-use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Tests\Unit\Core\Middleware;
 
 use ArrayObject;
-use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+use KaririCode\Http\Core\Factory\HttpFactory;
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Tenancy\Contract\TenantLoader;
-use KaririCode\Tenancy\Enum\TenantStatus;
+use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
 use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+use KaririCode\Tenancy\Enum\TenantStatus;
 use KaririCode\Tenancy\Tests\Support\MapLoader;
 use KaririCode\Tenancy\Tests\Support\RecordingHandler;
 use KaririCode\Tenancy\Tests\Support\RecordingHook;
@@ -18,8 +20,6 @@ use KaririCode\Tenancy\Tests\Support\RecordingLogger;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use KaririCode\Tenancy\ValueObject\TenantId;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -93,7 +93,7 @@ final class TenantMiddlewareTest extends TestCase
     public function aHookFailureIsAnsweredWith500AndLoggedAsAnError(): void
     {
         $registry = new TenantRegistry(hooks: [new RecordingHook('db', new ArrayObject(), failOnActivation: true)]);
-        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $registry, new MapLoader(Tenants::acme())), new Psr17Factory(), $this->logger);
+        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $registry, new MapLoader(Tenants::acme())), new HttpFactory(), $this->logger);
 
         $response = $middleware->process(self::request(Tenants::ACME), new RecordingHandler());
 
@@ -111,7 +111,7 @@ final class TenantMiddlewareTest extends TestCase
                 return Tenants::globex();
             }
         };
-        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new Psr17Factory(), $this->logger);
+        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new HttpFactory(), $this->logger);
 
         self::assertProblem($middleware->process(self::request(Tenants::ACME), new RecordingHandler()), 500, 'Internal Server Error', 'The request could not be processed.', 'TN_9231');
     }
@@ -138,7 +138,7 @@ final class TenantMiddlewareTest extends TestCase
                 throw new RuntimeException('tenant store unreachable');
             }
         };
-        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new Psr17Factory());
+        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new HttpFactory());
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('tenant store unreachable');
@@ -150,7 +150,7 @@ final class TenantMiddlewareTest extends TestCase
     {
         $loader = new MapLoader(Tenants::acme(), TenantContext::forTenant(Tenants::id(Tenants::GLOBEX), 'Globex', TenantStatus::Suspended));
 
-        return new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new Psr17Factory(), $this->logger);
+        return new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new HttpFactory(), $this->logger);
     }
 
     private static function request(string $tenant): ServerRequest

@@ -90,7 +90,7 @@ Level 2 is the target. The controls above map to these tests:
   are suggested. No network, file or process access of its own.
 - `composer.lock` is committed, resolved from Packagist with a clean
   Composer home, with no path repository; `require-dev` holds the two
-  packages the suites run against (kariricode/database, nyholm/psr7),
+  packages the suites run against (kariricode/database, kariricode/http),
   no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
