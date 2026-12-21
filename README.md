@@ -438,6 +438,16 @@ mapping, and SPEC-001 §9 for the fail-closed cases.
 Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
 please do not open a public issue.
 
+### From kariricode/configurator
+
+The package declares no `ConfigProvider`: the constructor of
+`TenancyConfiguration` holds the only defaults. Pass the section an
+application keeps under `tenancy`, or an empty array when there is none:
+`TenancyConfiguration::fromConfig($config->get('tenancy', []))`. Unknown
+options and wrongly typed values are refused (`ConfigurationException`).
+`register()` and `boot()` open no database connection: the kariricode/database
+`Connection` is resolved only when `DatabaseConnectionHook` is first built.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.

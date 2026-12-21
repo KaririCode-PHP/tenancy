@@ -486,7 +486,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(['kariricode/database', 'kariricode/runtime'], array_keys((array) self::at($composer, 'suggest')));
         // Integration packages the suites run against, never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
-        self::assertSame(['kariricode/database' => '^5.0', 'kariricode/http' => '^6.1'], self::at($composer, 'require-dev'));
+        self::assertSame(['kariricode/configurator' => '^6.0.1', 'kariricode/database' => '^5.0', 'kariricode/http' => '^6.1'], self::at($composer, 'require-dev'));
 
         foreach (['require', 'require-dev', 'suggest'] as $section) {
             self::assertNull(self::at($composer, $section, 'kariricode/framework'), $section);
