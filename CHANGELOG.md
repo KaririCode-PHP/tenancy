@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `DatabaseScope::isolationSql()`, its `apply()` and
+  `OrmTenantBridge::isolationStatement()` give `SET LOCAL search_path` for
+  `SchemaSearchPath`, the default strategy. They gave a session-level
+  `SET search_path`, so a connection kept the tenant's schema after the
+  transaction, where another request could use it (ADR-014).
+  `DatabaseConnectionHook` and `searchPathSql()` are unchanged.
+  **What to change:** `SET LOCAL` has no effect outside a transaction. An
+  application that runs this statement outside a transaction must run it first
+  inside each transaction, or use `DatabaseConnectionHook`. When you deploy
+  this version, close the connections that the previous version used,
+  including those a pooler holds: they may still have a tenant's schema.
+
 ### Changed
 
 - The suites and the analysers read kariricode/runtime from its published

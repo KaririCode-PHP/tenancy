@@ -196,14 +196,19 @@ name an optional package; the conformance suite checks it.
 
 ### 9.1 SQL identifiers and parameters
 
-`SET search_path TO "{schema}"` quotes the schema name as an identifier,
-embedded quotes doubled; `TenantContext` refuses an empty name, a NUL
+`DatabaseScope` quotes the schema name as an identifier, embedded quotes
+doubled; `TenantContext` refuses an empty name, a NUL
 byte and names over 63 bytes, which PostgreSQL would cut, giving two
 tenants whose names share 63 bytes one schema (checked on PostgreSQL
 16). `SET LOCAL` inlines a validated UUID; the parameter name is
 configuration, checked as a two-part custom parameter.
 `DatabaseConnectionHook` binds the parameter and the id to
 `set_config()`.
+
+`isolationSql()` and `OrmTenantBridge::isolationStatement()` give a
+`SET LOCAL` for both PostgreSQL strategies: it ends with its transaction and
+has no effect outside one. `searchPathSql()` gives the session-level `SET`
+that `DatabaseConnectionHook` resets on release (ADR-014).
 
 ### 9.2 Resolver trust boundary
 
@@ -245,6 +250,7 @@ another tenant.
 | the loader returns another tenant | nothing bound, 9231 |
 | an unknown option, a wrong value, a missing hook | the boot fails, 9240 or 9241 (ADR-007) |
 | a tenant released, landlord code queries | the database session reset; no schema, no parameter |
+| a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
 These cases form the `fail-closed` test group.
 
@@ -340,6 +346,12 @@ T-13 (IP hosts resolved), T-14 (`metaValue()` and stored nulls), T-15
 (PHPStan max), T-16 (`TenantAware` push-only), T-17 (a tenant could
 flush every tenant's cache), T-19 (illegal keys cast) and T-22 (a public
 constructor on the exception). Their tests are kept.
+
+### 13.4 5.2.2 against 5.2.3
+
+| Id | Severity | Defect | Test |
+|---|---|---|---|
+| S-01 | Critical | for `SchemaSearchPath`, `isolationSql()` and `OrmTenantBridge::isolationStatement()` gave a session-level `SET search_path`: the connection kept the tenant's schema after the transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
 
 ## 14. References
 

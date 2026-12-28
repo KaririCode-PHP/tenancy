@@ -339,7 +339,7 @@ serves them.
 
 | Strategy | Isolation | Database |
 |---|---|---|
-| `SchemaSearchPath` | one schema per tenant: `SET search_path TO "{schema}"`, the name quoted | PostgreSQL |
+| `SchemaSearchPath` | one schema per tenant, reached through `search_path`; the schema name is quoted | PostgreSQL |
 | `RlsParameter` | shared tables with row-level security policies that read `app.tenant_id` | PostgreSQL |
 | `QueryCondition` | a `tenant_id` column and `WHERE tenant_id = ?` on every query | any |
 
@@ -371,13 +371,18 @@ After the release the parameter is empty and the policy matches no
 tenant. After a reconnect, activate again with the current tenant
 (`$hook->onTenantActivated($registry->current())`), or let
 kariricode/database's `TenancyMiddleware` set the search path when the
-session opens (it adds `public` to it). With a transaction-mode pooler,
-sessions are shared: with `RlsParameter`, run
-`OrmTenantBridge::isolationStatement()` first in each transaction instead. It
-is a `SET LOCAL`, which ends with the transaction. With `SchemaSearchPath` the
-same method gives a plain `SET search_path`, which stays on the shared session:
-do not use that strategy behind such a pooler. For `QueryCondition`,
-`OrmTenantBridge::tenantIdForQuery()` gives the value of the condition.
+session opens (it adds `public` to it).
+
+Behind a transaction-mode pooler, sessions are shared: do not use the hook.
+Run `OrmTenantBridge::isolationStatement()` first in each transaction instead.
+It gives a `SET LOCAL search_path` or a `SET LOCAL` of the parameter, and both
+end with the transaction. Outside a transaction `SET LOCAL` has no effect:
+PostgreSQL only gives a warning, and the queries run without the tenant. So
+every query of a tenant must be inside a transaction that starts with this
+statement ([ADR-014](docs/adr/ADR-014-the-isolation-statement-ends-with-its-transaction.md)).
+
+For `QueryCondition`, `OrmTenantBridge::tenantIdForQuery()` gives the value of
+the condition.
 
 `TenantContext` refuses schema names PostgreSQL would cut (over 63
 bytes), which could give two tenants one schema.
@@ -488,7 +493,7 @@ which `boot()` does when the hook is listed in `hooks`.
 ## Limits
 
 - Resolving a tenant does not authorize the caller. The token claim is read without verifying the signature, and by default a request whose token names no tenant may name one in the `X-Tenant-ID` header: authenticate first, let only your gateway set the header or take it out of the chain, and check that the user belongs to the tenant ([SECURITY.md](SECURITY.md#hardening-checklist-for-applications)).
-- With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it or, with `RlsParameter`, run the statement of `OrmTenantBridge` first in each transaction; with `SchemaSearchPath` that statement stays on the connection after the tenant is released ([Service provider and configuration](#service-provider-and-configuration)).
+- With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it, or run the statement of `OrmTenantBridge` first in each transaction; that statement has no effect outside a transaction ([Service provider and configuration](#service-provider-and-configuration)).
 - The query condition is not added for you: a query without `tenant_id = ?` reads every tenant.
 - Without a `ContextStorage` of your runtime, the registry keeps one tenant for the whole process. Hooks change process-wide resources in any case, so requests interleaved in coroutines cannot use them ([ADR-009](docs/adr/ADR-009-the-requests-tenant-in-the-context-storage.md)).
 - Every request that passes the middleware must name a tenant; leave it off the routes that serve none, such as a sign-up page or a health check.
@@ -557,7 +562,7 @@ composer perf-cachegrind  # the request lane's instructions, with OPcache and wi
 ## Documentation
 
 - [SPEC-001: kariricode/tenancy](docs/spec/SPEC-001-tenancy.md)
-- [Architecture decision records](docs/adr) (13)
+- [Architecture decision records](docs/adr) (14)
 - [QD-V480-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

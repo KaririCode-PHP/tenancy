@@ -40,10 +40,9 @@ use Psr\Log\NullLogger;
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
  * is PostgreSQL; with a transaction-mode pooler between the application
- * and the server, sessions are shared, so use RlsParameter and run
+ * and the server, sessions are shared, so do not use this hook: run
  * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each
- * transaction instead. Do not use SchemaSearchPath behind such a pooler: its
- * statement is a SET that stays on the shared session.
+ * transaction instead (ADR-014).
  *
  * Thread-safety: immutable; the connection it acts on is one session,
  * used by one request at a time (ADR-005).
@@ -67,8 +66,8 @@ use Psr\Log\NullLogger;
  *     ->fetchAllAssociative());
  * ```
  *
- * References: ADR-005; ADR-010; PostgreSQL 16, set_config() (§9.28.1)
- * and RESET.
+ * References: ADR-005; ADR-010; ADR-014; PostgreSQL 16, set_config()
+ * (§9.28.1) and RESET.
  *
  * @see https://www.postgresql.org/docs/16/functions-admin.html#FUNCTIONS-ADMIN-SET
  *

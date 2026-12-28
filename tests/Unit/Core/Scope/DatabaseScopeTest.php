@@ -12,6 +12,7 @@ use KaririCode\Tenancy\Core\Scope\DatabaseScope;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -23,15 +24,36 @@ final class DatabaseScopeTest extends TestCase
         $scope = new DatabaseScope();
 
         self::assertSame(DatabaseIsolationStrategy::SchemaSearchPath, $scope->strategy);
-        self::assertSame('SET search_path TO "tenant_acme"', $scope->isolationSql(Tenants::acme()));
+        self::assertSame('SET LOCAL search_path TO "tenant_acme"', $scope->isolationSql(Tenants::acme()));
+    }
+
+    /** @return iterable<string, array{DatabaseIsolationStrategy}> */
+    public static function strategiesWithAStatement(): iterable
+    {
+        yield 'schema' => [DatabaseIsolationStrategy::SchemaSearchPath];
+        yield 'row-level security' => [DatabaseIsolationStrategy::RlsParameter];
+    }
+
+    /** SET LOCAL ends with its transaction; a plain SET would leave the tenant on the session (ADR-014). */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('strategiesWithAStatement')]
+    public function theIsolationStatementEndsWithItsTransaction(DatabaseIsolationStrategy $strategy): void
+    {
+        $sql = (new DatabaseScope($strategy))->isolationSql(Tenants::acme());
+
+        self::assertIsString($sql);
+        self::assertStringStartsWith('SET LOCAL ', $sql);
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aQuoteInTheSchemaNameIsDoubledSoItCannotEndTheIdentifier(): void
     {
         $context = TenantContext::forTenant(Tenants::id(), 'Acme', TenantStatus::Active, 'acme"; DROP SCHEMA public; --');
 
-        self::assertSame('SET search_path TO "acme""; DROP SCHEMA public; --"', (new DatabaseScope())->isolationSql($context));
+        self::assertSame('SET LOCAL search_path TO "acme""; DROP SCHEMA public; --"', (new DatabaseScope())->isolationSql($context));
+        self::assertSame('SET search_path TO "acme""; DROP SCHEMA public; --"', (new DatabaseScope())->searchPathSql($context));
     }
 
     #[Test]
@@ -70,7 +92,7 @@ final class DatabaseScopeTest extends TestCase
     {
         $subject = 'SELECT * FROM invoices';
 
-        self::assertSame('SET search_path TO "tenant_acme"', (new DatabaseScope())->apply($subject, Tenants::acme()));
+        self::assertSame('SET LOCAL search_path TO "tenant_acme"', (new DatabaseScope())->apply($subject, Tenants::acme()));
         self::assertSame($subject, (new DatabaseScope(DatabaseIsolationStrategy::QueryCondition))->apply($subject, Tenants::acme()));
     }
 
@@ -88,6 +110,7 @@ final class DatabaseScopeTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('parametersThatAreNotCustomOptions')]
     public function aParameterThatIsNotACustomOptionIsRefused(string $parameter): void
     {
@@ -99,6 +122,7 @@ final class DatabaseScopeTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theParameterIsCheckedWhateverTheStrategy(): void
     {
         $this->expectException(ConfigurationException::class);

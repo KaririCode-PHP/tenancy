@@ -57,7 +57,7 @@ after the response ─► RequestSandbox ─► RuntimeSandboxAdapter ─► Ten
 |---|---|---|---|
 | A request served as another tenant | the loader's context must carry the resolved id (9231); an inactive tenant is refused (9203); a header sent twice is not resolved; nothing is bound when a step fails | resolution identifies, it does not authorize: check the principal's membership in the tenant (SPEC-001 §9.3) | V8.4.1, V8.2.2 |
 | Forged identifiers | the chain order is explicit, the verified token's claim first by default; slugs reach the tenant store only through the application's mapper | a header any client can set is trusted as far as the chain lets it: put it after the token, or behind a gateway that sets it | V8.4.1 |
-| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: use `RlsParameter` with `SET LOCAL` inside each transaction, never `SchemaSearchPath`, whose `SET search_path` stays on the session; hooks assume one request at a time per process | V8.4.1 |
+| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: run the statement of `OrmTenantBridge`, a `SET LOCAL`, inside each transaction instead of the hook; it has no effect outside a transaction; hooks assume one request at a time per process | V8.4.1 |
 | SQL injection through isolation data | schema names quoted as identifiers, embedded quotes doubled; empty names, NUL bytes and names over 63 bytes refused before binding; the parameter name checked as a two-part custom parameter; the hook binds the parameter and the id | — | V1.2.4 |
 | Two tenants in one schema | names longer than PostgreSQL's 63-byte identifier limit, which the server would cut, are refused (9222) | — | V8.4.1 |
 | One tenant evicting the others' cache | `clear()` with a tenant bound returns false and logs a warning; keys outside PSR-16's types throw before anything is written | a tenant cannot flush its own entries: delete by key | V8.4.1 |
@@ -73,6 +73,7 @@ Level 2 is the target. The controls above map to these tests:
 |---|---|
 | Nothing bound when a step fails; the loader invariant | `ResolveTenantTest` (the `fail-closed` group), `TenantMiddlewareTest` |
 | Sessions reset on release; nothing carried into the next request | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
+| The isolation statement ends with its transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
 | Hooks released after an outside clear | `TenantRegistryTest::hooksAreDeactivatedEvenAfterTheStorageWasClearedFromOutside` |
 | Identifiers quoted, names checked | `DatabaseScopeTest`, `TenantContextTest` |
 | Cache flush refused in tenant scope | `CacheTenantBridgeTest::clearIsRefusedInTenantScope` |
@@ -112,9 +113,10 @@ Level 2 is the target. The controls above map to these tests:
 - In a persistent worker, install kariricode/runtime or drive
   `RuntimeTenantBridge` around each request; in jobs, use
   `TenantRegistry::run()`.
-- Use `DatabaseConnectionHook` for pooled connections; with a
-  transaction-mode pooler, use `RlsParameter` and run its `SET LOCAL` first in
-  each transaction instead, and do not use `SchemaSearchPath`.
+- Use `DatabaseConnectionHook` for pooled connections. With a
+  transaction-mode pooler, run `OrmTenantBridge::isolationStatement()` first
+  in each transaction instead, and run no query of a tenant outside a
+  transaction: there the statement has no effect.
 - Write row-level security policies that match no row for an empty
   parameter, as `tenant_id::text = current_setting('app.tenant_id',
   true)` does.

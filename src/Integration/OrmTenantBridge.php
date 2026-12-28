@@ -20,20 +20,18 @@ use Psr\Log\NullLogger;
  * type of that layer:
  *
  *   isolationStatement()  the statement to run first, inside each
- *                         transaction: a SET LOCAL for RlsParameter, which
- *                         ends with the transaction; a plain SET
- *                         search_path for SchemaSearchPath, which stays on
- *                         the session after it;
+ *                         transaction: a SET LOCAL, which ends with the
+ *                         transaction (SchemaSearchPath, RlsParameter);
  *   tenantIdForQuery()    the value of the `tenant_id = ?` condition
  *                         (QueryCondition).
  *
  * Both are null when no tenant is bound and when the strategy does not use
- * them. Null does not undo an earlier SET search_path.
+ * them.
  *
- * Preconditions: with SchemaSearchPath, run RESET search_path before the
- * connection serves landlord queries or another request, or use
- * DatabaseConnectionHook, which does it on release; never use that strategy
- * behind a transaction-mode pooler.
+ * Preconditions: the statement runs inside a transaction, before its
+ * queries. Outside a transaction it has no effect, and the queries run
+ * without the tenant: use DatabaseConnectionHook for connections that run
+ * queries outside transactions (ADR-014).
  *
  * Thread-safety: immutable and shared; the tenant comes from the
  * registry's ContextStorage on every call.
@@ -61,7 +59,7 @@ use Psr\Log\NullLogger;
  * assert($bridge->tenantIdForQuery() === $id->value);   // for WHERE tenant_id = ?
  * ```
  *
- * References: ADR-003; ADR-010.
+ * References: ADR-003; ADR-010; ADR-014.
  *
  * @api
  */
