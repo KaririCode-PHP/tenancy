@@ -10,6 +10,7 @@ use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Exception\ConfigurationException;
 use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Tests\Support\Tenants;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -67,6 +68,7 @@ final class HeaderTenantResolverTest extends TestCase
 
     /** A proxy may append its own value after the client's: neither wins. */
     #[Test]
+    #[Group('fail-closed')]
     public function aHeaderSentTwiceIsAmbiguousAndNotResolved(): void
     {
         $request = (new ServerRequest('GET', '/'))

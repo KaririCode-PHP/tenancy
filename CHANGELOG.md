@@ -29,9 +29,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
+- The `fail-closed` test group also covers repeated headers, malformed tokens,
+  schema names and parameter names, and `composer security` runs it.
 
 ### Documentation
 
+- `ResolutionStrategy::defaultChain()` says that it is not the default of the
+  `resolvers` option; it still returns the four strategies.
 - The README opens with what the library is for, its use cases and its
   feature families (Specification 4.11.0 §17.2, E-101).
 

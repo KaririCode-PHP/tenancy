@@ -552,7 +552,7 @@ suites run against.
 composer install     # the runtime and the packages the suites use, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, fail-closed tests
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 composer perf-cachegrind  # the request lane's instructions, with OPcache and with JIT (needs Valgrind; ADR-013)
 ```

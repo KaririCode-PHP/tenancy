@@ -75,6 +75,7 @@ Level 2 is the target. The controls above map to these tests:
 | Sessions reset on release; nothing carried into the next request | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
 | The isolation statement ends with its transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
 | Hooks released after an outside clear | `TenantRegistryTest::hooksAreDeactivatedEvenAfterTheStorageWasClearedFromOutside` |
+| A header sent twice or a malformed token names no tenant | `HeaderTenantResolverTest`, `JwtClaimTenantResolverTest` |
 | Identifiers quoted, names checked | `DatabaseScopeTest`, `TenantContextTest` |
 | Cache flush refused in tenant scope | `CacheTenantBridgeTest::clearIsRefusedInTenantScope` |
 | No silent fallback | `TenancyConfigurationTest`, `TenancyServiceProviderTest` (the `fail-closed` group) |
@@ -95,11 +96,12 @@ Level 2 is the target. The controls above map to these tests:
   no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
-  and scans the tree for secrets (`kcode secret:scan`).
+  scans the tree for secrets (`kcode secret:scan`) and runs the
+  `fail-closed` tests (`kcode test --group=fail-closed`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 with
-  a verified SHA-256, pins every action by its full commit SHA and runs
+- The toolchain is pinned in `devkit.php`; CI installs the kcode release
+  that `.github/workflows/ci.yml` names, with a verified SHA-256, pins every action by its full commit SHA and runs
   the dependency review on pull requests.
 - Release tags are created by the maintainer (Spec V4.3.3 §32).
 

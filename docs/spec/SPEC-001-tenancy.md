@@ -1,8 +1,8 @@
-# SPEC-001: kariricode/tenancy 4.2.0
+# SPEC-001: kariricode/tenancy 5.2.3
 
 - **Status:** Stable
-- **Version:** 4.2.0
-- **Date:** 2026-12-06 (4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
+- **Version:** 5.2.3
+- **Date:** 2026-12-28 (4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
 - **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
 - **Error codes:** TN 9200–9299 (kariricode/exception CODE-BLOCKS.md)
 
@@ -182,10 +182,10 @@ schema)` derives the schema (the id) and the `t_{id}` cache prefix; use
 
 | Package | Integration | Dependency |
 |---|---|---|
-| kariricode/contract ^2.12 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
-| kariricode/exception ^2.0.3 | exception bases, `ErrorCode`, the code registry | require |
+| kariricode/contract ^2.14.1 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
+| kariricode/exception ^2.1 | exception bases, `ErrorCode`, the code registry | require |
 | kariricode/database ^5.0 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
-| kariricode/runtime ^4.0.5 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
+| kariricode/runtime ^5.0 or ^6.0 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
 | kariricode/orm | consumes `OrmTenantBridge::isolationStatement()` and `tenantIdForQuery()` | none |
 | kariricode/cache, kariricode/logging | PSR-16 and PSR-3 backends the bridges decorate | none |
 
@@ -249,6 +249,8 @@ another tenant.
 | the ContextStorage cleared from outside | hooks still deactivated on the next `set()` or `clear()` |
 | the loader returns another tenant | nothing bound, 9231 |
 | an unknown option, a wrong value, a missing hook | the boot fails, 9240 or 9241 (ADR-007) |
+| a tenant header sent twice, a malformed token | not resolved; the next resolver runs, or 9201 |
+| a parameter name that is not a custom parameter | refused, 9240; a schema name is always quoted (§9.1) |
 | a tenant released, landlord code queries | the database session reset; no schema, no parameter |
 | a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
@@ -303,7 +305,7 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 | src/Core/Scope/ | 4 |
 | src/ValueObject/ | 4 |
 | **src/** | **44** |
-| docs/adr/ | 11 |
+| docs/adr/ | 14 |
 | docs/spec/ | 1 |
 
 ## 13. Errata
