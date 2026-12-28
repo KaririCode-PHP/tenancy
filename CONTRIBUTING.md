@@ -7,14 +7,15 @@ when `composer check` passes.
 ## Requirements
 
 - PHP 8.4+ and Composer 2
-- [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-  1.3.1, checked against its published SHA-256; pcov or Xdebug for mutation
-  testing
+- [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`),
+  the release that `.github/workflows/ci.yml` pins by version and SHA-256;
+  pcov or Xdebug for mutation testing
 
 There is no QA tool in `require-dev`, no Docker and no Makefile: kcode
 installs the toolchain pinned in `devkit.php` into `.kcode/` and runs it
 with the configs committed at the root (ADR-011). `require-dev` holds
-only kariricode/database and kariricode/http, which the suites run against.
+only the KaririCode packages the suites run against: configurator, database,
+http and runtime.
 
 ```bash
 git clone https://github.com/KaririCode-PHP/tenancy.git

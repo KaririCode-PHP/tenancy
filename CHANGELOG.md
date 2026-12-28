@@ -16,6 +16,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+
 ## [5.2.2] - 2026-12-21
 
 ### Added
