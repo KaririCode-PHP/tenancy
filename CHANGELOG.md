@@ -20,6 +20,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   this version, close the connections that the previous version used,
   including those a pooler holds: they may still have a tenant's schema.
 
+### Fixed
+
+- `SubdomainTenantResolver` gives no tenant for an IP address with a trailing
+  dot (`https://10.0.0.7./` gave `10`) or for a host whose first label is
+  empty (it gave an empty identifier). The next resolver of the chain runs, or
+  the request is refused with 9201.
+
 ### Changed
 
 - The suites and the analysers read kariricode/runtime from its published
