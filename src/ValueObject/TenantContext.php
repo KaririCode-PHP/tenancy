@@ -23,7 +23,9 @@ use Stringable;
  * schema name is not empty, has no NUL byte and fits PostgreSQL's 63-byte
  * identifier limit (the server would cut a longer name, and two tenants
  * whose names share 63 bytes would share a schema); the cache prefix is
- * one or more of A-Z, a-z, 0-9, `_`, `.` and `-`.
+ * one or more of A-Z, a-z, 0-9, `_`, `.` and `-`. Whether two prefixes
+ * overlap is not checked: with the separator `.`, `acme` and `acme.eu` share
+ * keys.
  *
  * Preconditions: the constructor throws InvalidTenantContextException
  * (9222, 9223) for isolation data that cannot isolate; metadata keys are

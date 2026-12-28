@@ -10,9 +10,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - `DatabaseScope::isolationSql()`, its `apply()` and
   `OrmTenantBridge::isolationStatement()` give `SET LOCAL search_path` for
-  `SchemaSearchPath`, the default strategy. They gave a session-level
-  `SET search_path`, so a connection kept the tenant's schema after the
-  transaction, where another request could use it (ADR-014).
+  `SchemaSearchPath`, the default strategy. From 4.2.0 to 5.2.2 they gave a
+  session-level `SET search_path`, so a connection kept the tenant's schema
+  after the transaction, where another request could use it (ADR-014).
   `DatabaseConnectionHook` and `searchPathSql()` are unchanged.
   **What to change:** `SET LOCAL` has no effect outside a transaction. An
   application that runs this statement outside a transaction must run it first
@@ -32,15 +32,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The suites and the analysers read kariricode/runtime from its published
   releases (`^5.0 || ^6.0` in `require-dev`) instead of copies of three of its
   types (Specification 4.9.0, E-096; ADR-001). No runtime change.
-- Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
-  complexity checks (Specification 4.10.1, E-099), replacing the abandoned
-  external rule. CI PHAR pins and the tool lock are updated; the analysis
-  scope and complexity limits are unchanged.
+- The build checks cognitive complexity with KaririCode Devkit (Specification
+  4.10.1, E-099) instead of an abandoned external rule. No runtime change.
 - The `fail-closed` test group also covers repeated headers, malformed tokens,
   schema names and parameter names, and `composer security` runs it.
 
 ### Documentation
 
+- The README, `SECURITY.md` and the docblocks name four limits that are not
+  new: end every transaction before the tenant is released, because a later
+  rollback undoes the reset of `DatabaseConnectionHook`; do not use the hook on
+  a connection that splits reads and writes; custom cache prefixes can overlap;
+  a PSR-16 cache or PSR-3 logger must keep the parameter names of its
+  interface.
 - `ResolutionStrategy::defaultChain()` says that it is not the default of the
   `resolvers` option; it still returns the four strategies.
 - The README opens with what the library is for, its use cases and its

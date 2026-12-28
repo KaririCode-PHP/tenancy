@@ -19,7 +19,7 @@ use Psr\Log\NullLogger;
 /**
  * Sets the session of a PostgreSQL connection for the tenant when the
  * registry activates it, and resets it when the tenant is released, so
- * a pooled connection never carries one tenant into the next request:
+ * the next request does not find the tenant on a pooled connection:
  *
  *   SchemaSearchPath  activate: SET search_path TO "{schema}"
  *                     release:  RESET search_path
@@ -39,8 +39,11 @@ use Psr\Log\NullLogger;
  * tenant: `$hook->onTenantActivated($registry->current())`.
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
- * is PostgreSQL; with a transaction-mode pooler between the application
- * and the server, sessions are shared, so do not use this hook: run
+ * is PostgreSQL and one session, not one that splits reads and writes; no
+ * transaction is open when the tenant is released, because PostgreSQL
+ * undoes the reset if that transaction is rolled back later. With a
+ * transaction-mode pooler between the application and the server, sessions
+ * are shared, so do not use this hook: run
  * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each
  * transaction instead (ADR-014).
  *

@@ -55,9 +55,9 @@ after the response ─► RequestSandbox ─► RuntimeSandboxAdapter ─► Ten
 
 | Threat | Control in this package | Residual risk | ASVS 5.0 |
 |---|---|---|---|
-| A request served as another tenant | the loader's context must carry the resolved id (9231); an inactive tenant is refused (9203); a header sent twice is not resolved; nothing is bound when a step fails | resolution identifies, it does not authorize: check the principal's membership in the tenant (SPEC-001 §9.3) | V8.4.1, V8.2.2 |
+| A request served as another tenant | the loader's context must carry the resolved id (9231); an inactive tenant is refused (9203); a header sent twice is not resolved; a step that fails binds nothing | resolution identifies, it does not authorize: check the principal's membership in the tenant (SPEC-001 §9.3) | V8.4.1 |
 | Forged identifiers | the chain order is explicit, the verified token's claim first by default; slugs reach the tenant store only through the application's mapper | a header any client can set is trusted as far as the chain lets it: put it after the token, or behind a gateway that sets it | V8.4.1 |
-| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: run the statement of `OrmTenantBridge`, a `SET LOCAL`, inside each transaction instead of the hook; it has no effect outside a transaction; hooks assume one request at a time per process | V8.4.1 |
+| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: run the statement of `OrmTenantBridge`, a `SET LOCAL`, inside each transaction instead of the hook; it has no effect outside a transaction; PostgreSQL undoes the reset when a transaction left open at the release is rolled back later: end every transaction first, or close the connection; the hook acts on one session, so not on a connection that splits reads and writes; hooks assume one request at a time per process | V8.4.1 |
 | SQL injection through isolation data | schema names quoted as identifiers, embedded quotes doubled; empty names, NUL bytes and names over 63 bytes refused before binding; the parameter name checked as a two-part custom parameter; the hook binds the parameter and the id | — | V1.2.4 |
 | Two tenants in one schema | names longer than PostgreSQL's 63-byte identifier limit, which the server would cut, are refused (9222) | — | V8.4.1 |
 | One tenant evicting the others' cache | `clear()` with a tenant bound returns false and logs a warning; keys outside PSR-16's types throw before anything is written | a tenant cannot flush its own entries: delete by key | V8.4.1 |
@@ -71,8 +71,8 @@ Level 2 is the target. The controls above map to these tests:
 
 | Control | Test |
 |---|---|
-| Nothing bound when a step fails; the loader invariant | `ResolveTenantTest` (the `fail-closed` group), `TenantMiddlewareTest` |
-| Sessions reset on release; nothing carried into the next request | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
+| A step that fails binds nothing; the loader invariant | `ResolveTenantTest` (the `fail-closed` group), `TenantMiddlewareTest` |
+| Sessions reset on release, with no transaction open; the next request starts without the tenant | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
 | The isolation statement ends with its transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
 | Hooks released after an outside clear | `TenantRegistryTest::hooksAreDeactivatedEvenAfterTheStorageWasClearedFromOutside` |
 | A header sent twice or a malformed token names no tenant | `HeaderTenantResolverTest`, `JwtClaimTenantResolverTest` |
@@ -91,9 +91,9 @@ Level 2 is the target. The controls above map to these tests:
   `psr/simple-cache`). `kariricode/database` and `kariricode/runtime`
   are suggested. No network, file or process access of its own.
 - `composer.lock` is committed, resolved from Packagist with a clean
-  Composer home, with no path repository; `require-dev` holds the two
-  packages the suites run against (kariricode/database, kariricode/http),
-  no QA tool.
+  Composer home, with no path repository; `require-dev` holds the
+  packages the suites run against (kariricode/configurator,
+  kariricode/database, kariricode/http, kariricode/runtime), no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
   scans the tree for secrets (`kcode secret:scan`) and runs the
@@ -115,7 +115,9 @@ Level 2 is the target. The controls above map to these tests:
 - In a persistent worker, install kariricode/runtime or drive
   `RuntimeTenantBridge` around each request; in jobs, use
   `TenantRegistry::run()`.
-- Use `DatabaseConnectionHook` for pooled connections. With a
+- Use `DatabaseConnectionHook` for pooled connections, and end every
+  transaction before the tenant is released: in a worker, roll back what a
+  request left open before the sandbox releases the tenant. With a
   transaction-mode pooler, run `OrmTenantBridge::isolationStatement()` first
   in each transaction instead, and run no query of a tenant outside a
   transaction: there the statement has no effect.

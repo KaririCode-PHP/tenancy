@@ -83,7 +83,7 @@ final class DatabaseConnectionHookTest extends TestCase
         self::assertSame(['strategy' => 'schema_search_path', 'tenant_id' => Tenants::ACME], $this->logger->entries[1]['context']);
     }
 
-    /** The pooled connection never carries tenant A into the next request. */
+    /** With no transaction open, tenant A is off the session before tenant B is set. */
     #[Test]
     #[Group('fail-closed')]
     public function throughTheRegistryEveryTenantIsReleasedBeforeTheNextIsSet(): void

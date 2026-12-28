@@ -36,9 +36,11 @@ use Psr\Log\NullLogger;
  *   5. TenantRegistry::set() binds it and activates the hooks (9211,
  *      9212).
  *
- * Nothing is bound when a step fails. Identifying the tenant does not
- * authorize the caller: the application checks that the authenticated
- * principal belongs to the tenant (SPEC-001 §9.3).
+ * A step that fails binds nothing. A tenant that an earlier request left
+ * bound is released only in step 5, so release it after each request
+ * (ADR-001). Identifying the tenant does not authorize the caller: the
+ * application checks that the authenticated principal belongs to the tenant
+ * (SPEC-001 §9.3).
  *
  * Preconditions: the loader returns the context of the id it receives.
  *
