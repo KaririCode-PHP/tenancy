@@ -31,7 +31,8 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * SET LOCAL lasts until the end of the transaction, so the ORM runs it
  * inside each transaction; DatabaseConnectionHook sets the same parameter
- * for the whole session instead (ADR-010).
+ * for the whole session instead (ADR-010). SET search_path is not local: it
+ * stays on the session after the transaction, until RESET search_path.
  *
  * Preconditions: the parameter name is a custom PostgreSQL parameter, or
  * the constructor throws ConfigurationException (9240).

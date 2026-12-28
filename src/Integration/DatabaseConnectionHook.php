@@ -40,8 +40,10 @@ use Psr\Log\NullLogger;
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
  * is PostgreSQL; with a transaction-mode pooler between the application
- * and the server, sessions are shared, so use OrmTenantBridge's SET LOCAL
- * inside each transaction instead.
+ * and the server, sessions are shared, so use RlsParameter and run
+ * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each
+ * transaction instead. Do not use SchemaSearchPath behind such a pooler: its
+ * statement is a SET that stays on the shared session.
  *
  * Thread-safety: immutable; the connection it acts on is one session,
  * used by one request at a time (ADR-005).

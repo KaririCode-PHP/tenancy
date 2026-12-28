@@ -488,7 +488,7 @@ which `boot()` does when the hook is listed in `hooks`.
 ## Limits
 
 - Resolving a tenant does not authorize the caller. The token claim is read without verifying the signature, and by default a request whose token names no tenant may name one in the `X-Tenant-ID` header: authenticate first, let only your gateway set the header or take it out of the chain, and check that the user belongs to the tenant ([SECURITY.md](SECURITY.md#hardening-checklist-for-applications)).
-- With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it, or run the statement of `OrmTenantBridge` yourself ([Service provider and configuration](#service-provider-and-configuration)).
+- With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it or, with `RlsParameter`, run the statement of `OrmTenantBridge` first in each transaction; with `SchemaSearchPath` that statement stays on the connection after the tenant is released ([Service provider and configuration](#service-provider-and-configuration)).
 - The query condition is not added for you: a query without `tenant_id = ?` reads every tenant.
 - Without a `ContextStorage` of your runtime, the registry keeps one tenant for the whole process. Hooks change process-wide resources in any case, so requests interleaved in coroutines cannot use them ([ADR-009](docs/adr/ADR-009-the-requests-tenant-in-the-context-storage.md)).
 - Every request that passes the middleware must name a tenant; leave it off the routes that serve none, such as a sign-up page or a health check.

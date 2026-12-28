@@ -20,14 +20,20 @@ use Psr\Log\NullLogger;
  * type of that layer:
  *
  *   isolationStatement()  the statement to run first, inside each
- *                         transaction (SchemaSearchPath, RlsParameter);
+ *                         transaction: a SET LOCAL for RlsParameter, which
+ *                         ends with the transaction; a plain SET
+ *                         search_path for SchemaSearchPath, which stays on
+ *                         the session after it;
  *   tenantIdForQuery()    the value of the `tenant_id = ?` condition
  *                         (QueryCondition).
  *
- * Both are null when no tenant is bound, so landlord queries never get
- * the previous tenant's schema, and when the strategy does not use them.
+ * Both are null when no tenant is bound and when the strategy does not use
+ * them. Null does not undo an earlier SET search_path.
  *
- * Preconditions: none.
+ * Preconditions: with SchemaSearchPath, run RESET search_path before the
+ * connection serves landlord queries or another request, or use
+ * DatabaseConnectionHook, which does it on release; never use that strategy
+ * behind a transaction-mode pooler.
  *
  * Thread-safety: immutable and shared; the tenant comes from the
  * registry's ContextStorage on every call.
