@@ -42,8 +42,19 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * Example:
  *
- *     (new DatabaseScope(DatabaseIsolationStrategy::RlsParameter))->isolationSql($context);
- *     // SET LOCAL app.tenant_id = '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e'
+ * ```php
+ * use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $scope = new DatabaseScope(DatabaseIsolationStrategy::RlsParameter);
+ *
+ * assert($scope->isolationSql($acme) === "SET LOCAL app.tenant_id = '{$id->value}'");
+ * assert($scope->searchPathSql($acme) === 'SET search_path TO "tenant_acme"');
+ * ```
  *
  * References: ADR-003; ADR-010; PostgreSQL 16, SET, §4.1.1 and §20.16
  * (customized options).

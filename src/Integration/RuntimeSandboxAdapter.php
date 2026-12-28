@@ -31,7 +31,24 @@ use KaririCode\Runtime\Core\Sandbox\SandboxSnapshot;
  *
  * Example:
  *
- *     $sandbox->register(RuntimeSandboxAdapter::SERVICE_ID, new RuntimeSandboxAdapter(new RuntimeTenantBridge($registry)));
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Integration\RuntimeSandboxAdapter;
+ * use KaririCode\Tenancy\Integration\RuntimeTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $adapter = new RuntimeSandboxAdapter(new RuntimeTenantBridge($registry));
+ *
+ * $snapshot = $adapter->snapshot();
+ * $registry->set($acme);          // the request binds its tenant
+ * $adapter->restore($snapshot);
+ *
+ * assert(!$registry->hasContext());
+ * ```
  *
  * References: ADR-001; kariricode/runtime ADR-002 (RequestSandbox).
  *

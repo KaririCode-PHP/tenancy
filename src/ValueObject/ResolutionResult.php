@@ -27,9 +27,16 @@ use KaririCode\Tenancy\Enum\ResolutionStrategy;
  *
  * Example:
  *
- *     $result = ResolutionResult::found(rawTenantId: 'acme', strategy: ResolutionStrategy::Subdomain, trace: 'host label 1');
- *     $result->resolved;    // true
- *     $result->rawTenantId; // 'acme'
+ * ```php
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ * use KaririCode\Tenancy\ValueObject\ResolutionResult;
+ *
+ * $found = ResolutionResult::found('acme', ResolutionStrategy::Subdomain, 'host label 1');
+ * $missed = ResolutionResult::unresolved(ResolutionStrategy::Header, 'header absent');
+ *
+ * assert($found->resolved && $found->rawTenantId === 'acme');
+ * assert(!$missed->resolved && $missed->rawTenantId === null);
+ * ```
  *
  * References: ADR-002.
  *

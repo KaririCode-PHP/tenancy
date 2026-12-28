@@ -30,7 +30,21 @@ use KaririCode\Contract\Context\ContextStorage;
  *
  * Example:
  *
- *     $registry = new TenantRegistry(new ProcessContextStorage()); // what new TenantRegistry() does
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\ProcessContextStorage;
+ * use KaririCode\Tenancy\ValueObject\CurrentTenant;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $storage = new ProcessContextStorage();
+ * $storage->store(CurrentTenant::class, new CurrentTenant($acme));
+ *
+ * assert($storage->find(CurrentTenant::class)?->context === $acme);
+ * $storage->clear();
+ * assert($storage->find(CurrentTenant::class) === null);
+ * ```
  *
  * References: ADR-009; kariricode/contract ADR-005 (ContextStorage);
  * Spec V4.3.3 §12.

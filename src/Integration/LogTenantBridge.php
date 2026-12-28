@@ -31,8 +31,30 @@ use Stringable;
  *
  * Example:
  *
- *     $logger = new LogTenantBridge($psr3, new LogScope(), $registry);
- *     $logger->info('Invoice issued', ['invoice' => 42]); // + tenant_id, tenant_name
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\LogScope;
+ * use KaririCode\Tenancy\Integration\LogTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ * use Psr\Log\AbstractLogger;
+ *
+ * $sink = new class extends AbstractLogger {
+ *     public array $context = [];
+ *     public function log($level, string|Stringable $message, array $context = []): void
+ *     {
+ *         $this->context = $context;
+ *     }
+ * };
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $logger = new LogTenantBridge($sink, new LogScope(), $registry);
+ *
+ * $registry->run($acme, static fn () => $logger->info('Invoice issued', ['invoice' => 42]));
+ *
+ * assert($sink->context['tenant_name'] === 'Acme Corp' && $sink->context['invoice'] === 42);
+ * ```
  *
  * References: ADR-003; PSR-3.
  *

@@ -50,8 +50,20 @@ use Throwable;
  *
  * Example:
  *
- *     $registry = new TenantRegistry($contextStorage, hooks: [$connectionHook]);
- *     $registry->run($context, static fn(TenantContext $tenant): int => $job->handle());
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ *
+ * $schema = $registry->run($acme, static fn (TenantContext $tenant): string => $tenant->schemaName);
+ *
+ * assert($schema === 'tenant_acme');
+ * assert(!$registry->hasContext());
+ * ```
  *
  * References: ADR-001; ADR-005; ADR-009; kariricode/contract ADR-005.
  *

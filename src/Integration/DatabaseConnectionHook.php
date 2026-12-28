@@ -51,7 +51,19 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $registry = new TenantRegistry($storage, hooks: [new DatabaseConnectionHook($connection, new DatabaseScope())]);
+ * ```php
+ * // illustrative: needs a PostgreSQL server and the application's kariricode/database Connection
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+ * use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
+ *
+ * $hook = new DatabaseConnectionHook($connection, new DatabaseScope());
+ * $registry = new TenantRegistry(hooks: [$hook]);
+ *
+ * // SET search_path on activation, reset on release
+ * $registry->run($acme, static fn (): array => $connection->executeQuery('SELECT * FROM invoices')
+ *     ->fetchAllAssociative());
+ * ```
  *
  * References: ADR-005; ADR-010; PostgreSQL 16, set_config() (§9.28.1)
  * and RESET.

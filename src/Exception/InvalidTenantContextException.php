@@ -29,7 +29,22 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     throw InvalidTenantContextException::schemaNameEmpty($id);
+ * ```php
+ * use KaririCode\Tenancy\Exception\InvalidTenantContextException;
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * try {
+ *     TenantContext::forTenant($id, 'Acme Corp', schemaName: str_repeat('a', 64));
+ * } catch (InvalidTenantContextException $refused) {
+ *     assert($refused->errorCode === TenancyCode::InvalidSchemaName);
+ *     assert($refused->tenantId === $id);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-003; ADR-008; PostgreSQL 16, §4.1.1 (identifiers).
  *

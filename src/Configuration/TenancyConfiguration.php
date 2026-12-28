@@ -45,8 +45,20 @@ use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
  *
  * Example:
  *
- *     $configuration = TenancyConfiguration::fromConfig($config['tenancy'] ?? []);
- *     new TenancyServiceProvider($configuration);
+ * ```php
+ * use KaririCode\Tenancy\Configuration\TenancyConfiguration;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ *
+ * $configuration = TenancyConfiguration::fromConfig([
+ *     'strategy' => 'rls_parameter',
+ *     'resolvers' => ['subdomain'],
+ * ]);
+ *
+ * assert($configuration->strategy === DatabaseIsolationStrategy::RlsParameter);
+ * assert($configuration->resolvers === [ResolutionStrategy::Subdomain]);
+ * assert($configuration->header === 'X-Tenant-ID');
+ * ```
  *
  * References: ADR-007; SPEC-001 §7.
  *

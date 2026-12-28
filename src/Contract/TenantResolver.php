@@ -28,10 +28,28 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     $result = (new HeaderTenantResolver('X-Tenant-ID'))->resolve($request);
- *     if ($result->resolved) {
- *         $raw = $result->rawTenantId;
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantResolver;
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ * use KaririCode\Tenancy\ValueObject\ResolutionResult;
+ * use Psr\Http\Message\ServerRequestInterface;
+ *
+ * $resolver = new class implements TenantResolver {
+ *     public function resolve(ServerRequestInterface $request): ResolutionResult
+ *     {
+ *         $raw = $request->getQueryParams()['tenant'] ?? '';
+ *         return $raw === ''
+ *             ? ResolutionResult::unresolved(ResolutionStrategy::Header, 'no tenant parameter')
+ *             : ResolutionResult::found($raw, ResolutionStrategy::Header);
  *     }
+ *     public function name(): string { return 'query'; }
+ * };
+ *
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices');
+ *
+ * assert($resolver->resolve($request->withQueryParams(['tenant' => 'acme']))->rawTenantId === 'acme');
+ * ```
  *
  * References: ADR-002; PSR-7.
  *

@@ -26,11 +26,18 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $resolveTenant->bootstrap($request);
- *     } catch (TenancyException $e) {
- *         $code = $e->errorCode; // a TenancyCode case
- *     }
+ * ```php
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ * use KaririCode\Tenancy\Exception\TenancyException;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * try {
+ *     TenantId::fromString('acme');
+ * } catch (TenancyException $refused) {
+ *     assert($refused->errorCode === TenancyCode::InvalidTenantId);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008; kariricode/contract ADR-005 (exception families).
  *

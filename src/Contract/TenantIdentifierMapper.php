@@ -29,15 +29,23 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     final readonly class SlugMapper implements TenantIdentifierMapper
- *     {
- *         public function find(string $identifier, ResolutionStrategy $strategy): ?TenantId
- *         {
- *             $id = $this->slugs->idFor($identifier);
+ * ```php
+ * use KaririCode\Tenancy\Contract\TenantIdentifierMapper;
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
  *
- *             return $id === null ? null : TenantId::fromString($id);
- *         }
+ * $slugs = new class implements TenantIdentifierMapper {
+ *     public function find(string $identifier, ResolutionStrategy $strategy): ?TenantId
+ *     {
+ *         return $identifier === 'acme'
+ *             ? TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e')
+ *             : null;
  *     }
+ * };
+ *
+ * assert($slugs->find('acme', ResolutionStrategy::Subdomain) !== null);
+ * assert($slugs->find('www', ResolutionStrategy::Subdomain) === null);
+ * ```
  *
  * References: ADR-004.
  *

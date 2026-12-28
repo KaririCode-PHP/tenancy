@@ -32,7 +32,14 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     $error->errorCode === TenancyCode::TenantNotFound; // [TN_9202]
+ * ```php
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ *
+ * $code = TenancyCode::from(9202);
+ *
+ * assert($code === TenancyCode::TenantNotFound);
+ * assert(TenancyCode::prefix() . '_' . $code->value === 'TN_9202');
+ * ```
  *
  * References: ADR-008; kariricode/exception CODE-BLOCKS.md.
  *

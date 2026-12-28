@@ -25,7 +25,22 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     throw UnsupportedSubjectException::forScope(CacheScope::class, 'int');
+ * ```php
+ * use KaririCode\Tenancy\Core\Scope\CacheScope;
+ * use KaririCode\Tenancy\Exception\UnsupportedSubjectException;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ *
+ * try {
+ *     (new CacheScope())->apply(42, $acme);
+ * } catch (UnsupportedSubjectException $refused) {
+ *     assert($refused->givenType === 'int');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-003; ADR-008.
  *

@@ -25,7 +25,14 @@ namespace KaririCode\Tenancy\Enum;
  *
  * Example:
  *
- *     ResolutionStrategy::from('jwt_claim'); // ResolutionStrategy::JwtClaim
+ * ```php
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ *
+ * $chain = ResolutionStrategy::defaultChain();
+ *
+ * assert($chain[0] === ResolutionStrategy::JwtClaim && count($chain) === 4);
+ * assert(ResolutionStrategy::from('path_prefix') === ResolutionStrategy::PathPrefix);
+ * ```
  *
  * References: ADR-002; ADR-004; SPEC-001 §2.1.
  *

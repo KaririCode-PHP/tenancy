@@ -47,7 +47,40 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $pipeline->pipe(new TenantMiddleware($resolveTenant, $responseFactory, $logger));
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+ * use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $loader = new class implements TenantLoader {
+ *     public function find(TenantId $id): TenantContext
+ *     {
+ *         return TenantContext::forTenant($id, 'Acme Corp');
+ *     }
+ * };
+ * $factory = new HttpFactory();
+ * $resolveTenant = new ResolveTenant(new HeaderTenantResolver(), new TenantRegistry(), $loader);
+ * $middleware = new TenantMiddleware($resolveTenant, $factory);
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return (new HttpFactory())->createResponse(200);
+ *     }
+ * };
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices');
+ *
+ * assert($middleware->process($request, $handler)->getStatusCode() === 400);
+ * $identified = $request->withHeader('X-Tenant-ID', '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * assert($middleware->process($identified, $handler)->getStatusCode() === 200);
+ * ```
  *
  * References: ADR-008; SPEC-001 §4.1; PSR-15; RFC 9457.
  *

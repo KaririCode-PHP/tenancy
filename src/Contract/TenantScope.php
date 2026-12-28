@@ -27,7 +27,23 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * Example:
  *
- *     $key = (new CacheScope())->apply('user_42', $context); // 't_{id}.user_42'
+ * ```php
+ * use KaririCode\Tenancy\Contract\TenantScope;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $queue = new class implements TenantScope {
+ *     public function apply(mixed $subject, TenantContext $context): mixed
+ *     {
+ *         return $context->cachePrefix . '.' . $subject;
+ *     }
+ * };
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ *
+ * assert($queue->apply('invoices', $acme) === 't_0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e.invoices');
+ * ```
  *
  * References: ADR-003; ARFA 1.3 P1.
  *

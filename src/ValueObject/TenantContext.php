@@ -35,10 +35,17 @@ use Stringable;
  *
  * Example:
  *
- *     $context = TenantContext::forTenant($id, 'Acme Corp', TenantStatus::Active, 'tenant_acme')
- *         ->withMetadata(['plan' => 'enterprise']);
- *     $context->cachePrefix;          // 't_0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e'
- *     $context->metaValue('plan');    // 'enterprise'
+ * ```php
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * $context = TenantContext::forTenant($id, 'Acme Corp')->withMetadata(['plan' => 'enterprise']);
+ *
+ * assert($context->isActive() && $context->cachePrefix === 't_0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * assert($context->metaValue('plan') === 'enterprise');
+ * ```
  *
  * References: ADR-003; SPEC-001 §7; PostgreSQL 16, §4.1.1 (identifiers).
  *

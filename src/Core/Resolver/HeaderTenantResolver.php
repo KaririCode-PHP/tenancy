@@ -30,7 +30,17 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     (new HeaderTenantResolver('X-Workspace'))->resolve($request)->rawTenantId;
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ *
+ * $resolver = new HeaderTenantResolver('X-Workspace');
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Workspace', 'acme');
+ *
+ * assert($resolver->resolve($request)->rawTenantId === 'acme');
+ * assert(!$resolver->resolve($request->withAddedHeader('X-Workspace', 'globex'))->resolved);
+ * ```
  *
  * References: ADR-002; RFC 9110 §5.3 (field order and combination).
  *

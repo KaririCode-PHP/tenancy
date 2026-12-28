@@ -26,7 +26,18 @@ namespace KaririCode\Tenancy\Core\Scope;
  *
  * Example:
  *
- *     new DatabaseScope(DatabaseIsolationStrategy::RlsParameter);
+ * ```php
+ * use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $strategy = DatabaseIsolationStrategy::from('query_condition');
+ *
+ * assert((new DatabaseScope($strategy))->isolationSql($acme) === null);
+ * ```
  *
  * References: ADR-003; ADR-010; PostgreSQL 16, §5.9 (schemas) and §5.8
  * (row security policies).

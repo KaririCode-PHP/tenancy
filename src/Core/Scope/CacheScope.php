@@ -33,8 +33,20 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * Example:
  *
- *     $scope->prefix('user_42', $context);                  // 't_{id}.user_42'
- *     $scope->strip('t_{id}.user_42', $context);            // 'user_42'
+ * ```php
+ * use KaririCode\Tenancy\Core\Scope\CacheScope;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $scope = new CacheScope();
+ *
+ * $key = $scope->prefix('user_42', $acme);
+ *
+ * assert($key === 't_0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e.user_42');
+ * assert($scope->strip($key, $acme) === 'user_42');
+ * ```
  *
  * References: ADR-003; ADR-006; PSR-16 §1.4 (keys).
  *

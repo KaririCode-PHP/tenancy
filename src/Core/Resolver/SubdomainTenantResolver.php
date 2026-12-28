@@ -32,7 +32,18 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     (new SubdomainTenantResolver(3))->resolve($request); // acme.example.com.br → 'acme'
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\SubdomainTenantResolver;
+ *
+ * $factory = new HttpFactory();
+ * $resolver = new SubdomainTenantResolver(3);
+ * $tenant = $factory->createServerRequest('GET', 'https://acme.example.com.br/');
+ * $apex = $factory->createServerRequest('GET', 'https://example.com.br/');
+ *
+ * assert($resolver->resolve($tenant)->rawTenantId === 'acme');
+ * assert(!$resolver->resolve($apex)->resolved);
+ * ```
  *
  * References: ADR-002; ADR-004; RFC 1034 §3.1.
  *
