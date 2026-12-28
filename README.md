@@ -345,9 +345,10 @@ serves them.
 
 `DatabaseConnectionHook` sets the session of a kariricode/database
 connection when a tenant is activated and resets it on release, so the next
-request does not find the tenant. End every transaction before the release:
-PostgreSQL undoes the reset when a transaction that was open at that moment is
-rolled back, and the session has the tenant again:
+request does not find the tenant. End every transaction before a tenant is
+bound or released, and `run()` does both: PostgreSQL undoes the statement when a
+transaction that was open at that moment is rolled back, and the session has the
+previous tenant again:
 
 ```php
 // illustrative — needs your database connection
@@ -496,8 +497,8 @@ which `boot()` does when the hook is listed in `hooks`.
 
 - Resolving a tenant does not authorize the caller. The token claim is read without verifying the signature, and by default a request whose token names no tenant may name one in the `X-Tenant-ID` header: authenticate first, let only your gateway set the header or take it out of the chain, and check that the user belongs to the tenant ([SECURITY.md](SECURITY.md#hardening-checklist-for-applications)).
 - With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it, or run the statement of `OrmTenantBridge` first in each transaction; that statement has no effect outside a transaction ([Service provider and configuration](#service-provider-and-configuration)).
-- `DatabaseConnectionHook` does not check for an open transaction: commit or roll back before the tenant is released, or close the connection. It acts on one session: with a connection that sends reads to replicas, such as kariricode/database's `ReadWriteConnection`, the primary and the replica do not both get the tenant, nor the reset ([Database isolation](#database-isolation)).
-- With cache prefixes of your own, no prefix may be another one followed by the separator: the key `eu.plan` of the prefix `acme` is the key `plan` of the prefix `acme.eu`. The default prefixes, `t_{id}`, cannot overlap.
+- `DatabaseConnectionHook` does not check for an open transaction: commit or roll back before a tenant is bound or released (`set()`, `run()`, `clear()`), or close the connection. It acts on one session: with a connection that sends reads to replicas, such as kariricode/database's `ReadWriteConnection`, the primary and the replica do not both get the tenant, nor the reset ([Database isolation](#database-isolation)).
+- With cache prefixes of your own, no prefix may begin with another one followed by the separator: the key `eu.plan` of the prefix `acme` is the key `plan` of the prefix `acme.eu`. The default prefixes, `t_{id}`, cannot overlap.
 - The PSR-16 cache and the PSR-3 logger you give the library must keep the parameter names of the interface: it calls `set()` and `log()` with named arguments, and PHP throws an `Error` when a name differs.
 - The query condition is not added for you: a query without `tenant_id = ?` reads every tenant.
 - Without a `ContextStorage` of your runtime, the registry keeps one tenant for the whole process. Hooks change process-wide resources in any case, so requests interleaved in coroutines cannot use them ([ADR-009](docs/adr/ADR-009-the-requests-tenant-in-the-context-storage.md)).

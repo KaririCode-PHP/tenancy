@@ -287,9 +287,9 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 | L-3 | lifecycle hooks act on process-wide resources: not for runtimes that interleave requests in one process; bindings and bridges follow the ContextStorage | documented |
 | L-4 | `RuntimeSandboxAdapter` was checked against stand-ins of the runtime's 4.0.5 contract | closed: kariricode/runtime is a development dependency, and the suites run against its published releases (ADR-001) |
 | L-5 | the search_path set by `DatabaseConnectionHook` holds only the tenant's schema; kariricode/database's `TenancyMiddleware` adds `public` when a session opens | documented |
-| L-6 | `DatabaseConnectionHook` does not check for an open transaction at the release: PostgreSQL undoes the reset when that transaction is rolled back later | documented |
+| L-6 | `DatabaseConnectionHook` does not check for an open transaction when a tenant is bound or released: PostgreSQL undoes its statement when that transaction is rolled back later, and the session has the previous tenant again | documented |
 | L-7 | `DatabaseConnectionHook` acts on one session: on a connection that splits reads and writes, activation and release can reach different sessions | documented |
-| L-8 | custom cache prefixes can overlap: one that is another one followed by the separator shares keys with it; the default prefixes cannot | documented |
+| L-8 | custom cache prefixes can overlap: one that begins with another one followed by the separator shares keys with it; the default prefixes cannot | documented |
 | L-9 | a tenant left bound by an earlier request stays bound until the next one is bound, also when the resolution fails: release it after each request (ADR-001) | documented |
 
 ## 12. Files

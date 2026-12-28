@@ -40,8 +40,9 @@ use Psr\Log\NullLogger;
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
  * is PostgreSQL and one session, not one that splits reads and writes; no
- * transaction is open when the tenant is released, because PostgreSQL
- * undoes the reset if that transaction is rolled back later. With a
+ * transaction is open when a tenant is bound or released, because
+ * PostgreSQL undoes the statement if that transaction is rolled back later,
+ * and the session has the previous tenant again. With a
  * transaction-mode pooler between the application and the server, sessions
  * are shared, so do not use this hook: run
  * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each

@@ -40,8 +40,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Documentation
 
 - The README, `SECURITY.md` and the docblocks name four limits that are not
-  new: end every transaction before the tenant is released, because a later
-  rollback undoes the reset of `DatabaseConnectionHook`; do not use the hook on
+  new: end every transaction before a tenant is bound or released, because a
+  later rollback undoes the statement of `DatabaseConnectionHook`; do not use the hook on
   a connection that splits reads and writes; custom cache prefixes can overlap;
   a PSR-16 cache or PSR-3 logger must keep the parameter names of its
   interface.

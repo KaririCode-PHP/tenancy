@@ -65,7 +65,8 @@ package:
 
 ### Positive
 
-- A pooled connection never carries a tenant into the next request.
+- A pooled connection does not carry a tenant into the next request, when no
+  transaction is open at the release (SPEC-001 §11, L-6).
 - Typed against a published contract, checked by PHPStan and Psalm.
 
 ### Negative
