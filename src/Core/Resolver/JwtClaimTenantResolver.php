@@ -41,7 +41,7 @@ use stdClass;
  * use KaririCode\Tenancy\Core\Resolver\JwtClaimTenantResolver;
  *
  * // the signature must already have been verified by the authentication layer
- * $token = 'eyJhbGciOiJIUzI1NiJ9.' . base64_encode('{"org":"acme"}') . '.signature';
+ * $token = base64_encode('{"alg":"HS256"}') . '.' . base64_encode('{"org":"acme"}') . '.signature';
  * $token = str_replace('=', '', $token);
  * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
  *     ->withHeader('Authorization', 'Bearer ' . $token);
