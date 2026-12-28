@@ -3,7 +3,7 @@
 - **Status:** Stable
 - **Version:** 5.2.3
 - **Date:** 2026-12-28 (4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
-- **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
+- **Standards:** KaririCode Specification 4.11.0; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
 - **Error codes:** TN 9200–9299 (kariricode/exception CODE-BLOCKS.md)
 
 ## 1. Purpose
@@ -274,9 +274,9 @@ signature (§9.2).
 
 ## 10. Quality Gates
 
-The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
+The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 (ADR-011); the results are recorded in
-[QD-V433](../quality/QD-V433-COMPLIANCE.md).
+[QD-V4110-COMPLIANCE](../quality/QD-V4110-COMPLIANCE.md).
 
 ## 11. Known Limitations
 

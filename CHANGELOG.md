@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.2.3] - 2026-12-28
+
 ### Security
 
 - `DatabaseScope::isolationSql()`, its `apply()` and
@@ -36,6 +38,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   4.10.1, E-099) instead of an abandoned external rule. No runtime change.
 - The `fail-closed` test group also covers repeated headers, malformed tokens,
   schema names and parameter names, and `composer security` runs it.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 

@@ -1,7 +1,7 @@
 # Contributing to KaririCode Tenancy
 
 Part of the KaririCode Framework. Contributions follow **ARFA 1.3 (Level 1)**
-and the **KaririCode Specification V4.3.3**. A pull request is mergeable only
+and the **KaririCode Specification V4.11.0**. A pull request is mergeable only
 when `composer check` passes.
 
 ## Requirements
@@ -53,7 +53,7 @@ in the newest record in `docs/quality`. The `fail-closed` group
 3. No `toArray()`/`fromArray()`/`jsonSerialize()`, no getters without logic
    (public readonly properties instead), no Manager/Helper/Util names, no
    duck typing (`method_exists()` and its kin).
-4. No shared mutable state (Spec V4.3.3 §12): the request's tenant lives in
+4. No shared mutable state (Spec V4.11.0 §12): the request's tenant lives in
    the ContextStorage; the only mutable state is the registry's hook record,
    the fallback storage and the provider's container, and the conformance
    suite lists them.
@@ -68,12 +68,12 @@ in the newest record in `docs/quality`. The `fail-closed` group
 8. Only `DatabaseConnectionHook`, `RuntimeSandboxAdapter` and the provider
    import an optional package; PSR interfaces come from direct requirements.
 9. Patterns anchor with `\A` and `\z`; comparisons are strict.
-10. Calls with three or more arguments name them (Spec V4.3.3 §30).
+10. Calls with three or more arguments name them (Spec V4.11.0 §30).
 
 ### Documentation
 
 - Every type has a docblock with its role, preconditions, thread safety,
-  side effects, an example and references (Spec V4.3.3 §17).
+  side effects, an example and references (Spec V4.11.0 §17).
 - No tautological docs ("Gets the…", "Represents a…") and no
   `{@inheritDoc}`.
 

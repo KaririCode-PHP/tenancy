@@ -108,7 +108,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "TN 9200–9299",
             "providers": [
                 "KaririCode\\Tenancy\\Provider\\TenancyServiceProvider"
