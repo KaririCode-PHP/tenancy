@@ -277,7 +277,7 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 | L-1 | `SubdomainTenantResolver` returns labels such as `www`; the mapper decides | by design |
 | L-2 | the default cache prefix and separator take 39 of the 64 characters PSR-16 guarantees for a key, and the prefix has the id's hyphens, outside the guaranteed alphabet; PSR-16 implementations may accept them, kariricode/cache does | documented |
 | L-3 | lifecycle hooks act on process-wide resources: not for runtimes that interleave requests in one process; bindings and bridges follow the ContextStorage | documented |
-| L-4 | kariricode/runtime is not on Packagist: `RuntimeSandboxAdapter` is checked against stand-ins of its 4.0.5 contract | open until the runtime is published |
+| L-4 | `RuntimeSandboxAdapter` was checked against stand-ins of the runtime's 4.0.5 contract | closed: kariricode/runtime is a development dependency, and the suites run against its published releases (ADR-001) |
 | L-5 | the search_path set by `DatabaseConnectionHook` holds only the tenant's schema; kariricode/database's `TenancyMiddleware` adds `public` when a session opens | documented |
 
 ## 12. Files

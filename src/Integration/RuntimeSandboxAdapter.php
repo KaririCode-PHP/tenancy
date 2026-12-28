@@ -21,7 +21,7 @@ use KaririCode\Runtime\Core\Sandbox\SandboxSnapshot;
  * restore() fails closed: a snapshot this adapter did not capture
  * releases the tenant instead of binding unknown data.
  *
- * Preconditions: kariricode/runtime ^4.0.5 is installed.
+ * Preconditions: kariricode/runtime 5.0 or later is installed.
  *
  * Thread-safety: immutable; RequestSandbox calls it between requests,
  * one request at a time.
@@ -52,8 +52,12 @@ final readonly class RuntimeSandboxAdapter implements Sandboxable
     #[\Override]
     public function restore(SandboxSnapshot $snapshot): void
     {
-        $captured = $snapshot->state['tenant'] ?? null;
+        $this->bridge->restore(self::capturedOrEmpty($snapshot->state['tenant'] ?? null));
+    }
 
-        $this->bridge->restore($captured instanceof TenantSnapshot ? $captured : new TenantSnapshot(null));
+    /** What this adapter captured, or a snapshot without a tenant for any other data. */
+    private static function capturedOrEmpty(mixed $tenant): TenantSnapshot
+    {
+        return $tenant instanceof TenantSnapshot ? $tenant : new TenantSnapshot(null);
     }
 }

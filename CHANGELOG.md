@@ -8,6 +8,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The suites and the analysers read kariricode/runtime from its published
+  releases (`^5.0 || ^6.0` in `require-dev`) instead of copies of three of its
+  types (Specification 4.9.0, E-096; ADR-001). No runtime change.
 - Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis
