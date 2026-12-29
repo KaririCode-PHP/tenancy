@@ -1,7 +1,7 @@
-# SPEC-001: kariricode/tenancy 5.2.3
+# SPEC-001: kariricode/tenancy 5.3.0
 
 - **Status:** Stable
-- **Version:** 5.2.3
+- **Version:** 5.3.0
 - **Date:** 2026-12-28 (4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
 - **Standards:** KaririCode Specification 4.11.0; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
 - **Error codes:** TN 9200–9299 (kariricode/exception CODE-BLOCKS.md)
@@ -68,7 +68,7 @@ statuses, options, classes and types, never request values (ADR-008).
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |
 | 9220 | `UnsupportedSubjectException::forScope()` | Validation | — | a scope got a subject of the wrong type |
 | 9221 | `InvalidCacheKeyException::illegalKey()` | Validation (PSR-16) | — | a `setMultiple()` key is neither a string nor an integer |
-| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()` | Validation | — | empty, with a NUL byte, or longer than 63 bytes |
+| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()`, `::schemaNameOfTheAccount()` | Validation | — | empty, with a NUL byte, longer than 63 bytes, or `$user` |
 | 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | — | outside A-Z, a-z, 0-9, `_`, `.`, `-` |
 | 9231 | `TenantLoaderException::contextMismatch()` | Runtime | 500 | the loader returned another tenant's context |
 | 9240 | `ConfigurationException::optionUnknown()`, `::strategyUnknown()`, `::resolversNotAList()`, `::optionNotAString()`, `::optionNotAnInteger()`, `::hooksNotAListOfIds()`, `::headerNameEmpty()`, `::jwtClaimEmpty()`, `::subdomainBasePartsBelowOne()`, `::pathSegmentBelowOne()`, `::pathSegmentBelowTwo()`, `::pathPrefixEmpty()`, `::resolverChainEmpty()`, `::rlsParameterMalformed()`, `::cacheSeparatorInvalid()` | Configuration | — | an option unknown, of the wrong type or out of range; the option is in `$option` |
@@ -183,9 +183,9 @@ schema)` derives the schema (the id) and the `t_{id}` cache prefix; use
 | Package | Integration | Dependency |
 |---|---|---|
 | kariricode/contract ^2.14.1 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
-| kariricode/exception ^2.1 | exception bases, `ErrorCode`, the code registry | require |
+| kariricode/exception ^3.0 | exception bases, `ErrorCode`, the code registry | require |
 | kariricode/database ^5.0 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
-| kariricode/runtime ^5.0 or ^6.0 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
+| kariricode/runtime ^6.3 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
 | kariricode/orm, or another query layer | the application runs `OrmTenantBridge::isolationStatement()` and adds `tenantIdForQuery()`; no KaririCode package calls them | none |
 | kariricode/cache, kariricode/logging | PSR-16 and PSR-3 backends the bridges decorate | none |
 
@@ -198,9 +198,10 @@ name an optional package; the conformance suite checks it.
 
 `DatabaseScope` quotes the schema name as an identifier, embedded quotes
 doubled; `TenantContext` refuses an empty name, a NUL
-byte and names over 63 bytes, which PostgreSQL would cut, giving two
+byte, names over 63 bytes, which PostgreSQL would cut, giving two
 tenants whose names share 63 bytes one schema (checked on PostgreSQL
-16). `SET LOCAL` inlines a validated UUID; the parameter name is
+16), and `$user`, which a search_path reads as the schema named after
+the account, quoted or not (ADR-015). `SET LOCAL` inlines a validated UUID; the parameter name is
 configuration, checked as a two-part custom parameter.
 `DatabaseConnectionHook` binds the parameter and the id to
 `set_config()`.
@@ -309,7 +310,7 @@ The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 | src/Core/Scope/ | 4 |
 | src/ValueObject/ | 4 |
 | **src/** | **44** |
-| docs/adr/ | 14 |
+| docs/adr/ | 15 |
 | docs/spec/ | 1 |
 
 ## 13. Errata
@@ -353,7 +354,7 @@ T-13 (IP hosts resolved), T-14 (`metaValue()` and stored nulls), T-15
 flush every tenant's cache), T-19 (illegal keys cast) and T-22 (a public
 constructor on the exception). Their tests are kept.
 
-### 13.4 5.2.2 against 5.2.3
+### 13.4 5.2.2 against 5.3.0
 
 | Id | Severity | Defect | Test |
 |---|---|---|---|

@@ -21,7 +21,7 @@ use KaririCode\Runtime\Core\Sandbox\SandboxSnapshot;
  * restore() fails closed: a snapshot this adapter did not capture
  * releases the tenant instead of binding unknown data.
  *
- * Preconditions: kariricode/runtime 5.0 or later is installed.
+ * Preconditions: kariricode/runtime 6.3 or later is installed.
  *
  * Thread-safety: immutable; RequestSandbox calls it between requests,
  * one request at a time.

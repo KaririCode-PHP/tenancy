@@ -1,6 +1,6 @@
 # QD-V4110-COMPLIANCE: kariricode/tenancy
 
-Quality record of version 5.2.3 against KaririCode Specification 4.11.0 (§29.4).
+Quality record of version 5.3.0 against KaririCode Specification 4.11.0 (§29.4).
 The gates run on the revision that adopts the Specification; their figures and
 the reviewers' decisions are recorded in the next commit.
 

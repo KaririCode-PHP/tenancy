@@ -31,7 +31,7 @@
     "require": {
         "php": "^8.4",
         "kariricode/contract": "^2.14.1",
-        "kariricode/exception": "^2.1",
+        "kariricode/exception": "^3.0",
         "psr/http-factory": "^1.1",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0",
@@ -40,14 +40,14 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
-        "kariricode/configurator": "^6.0.1",
+        "kariricode/configurator": "^7.1",
         "kariricode/database": "^5.0",
-        "kariricode/http": "^6.1",
-        "kariricode/runtime": "^5.0 || ^6.0"
+        "kariricode/http": "^6.3",
+        "kariricode/runtime": "^6.3"
     },
     "suggest": {
         "kariricode/database": "Its Connection is what DatabaseConnectionHook sets search_path or the row-level security parameter on (^5.0)",
-        "kariricode/runtime": "Its RequestSandbox releases the tenant after every request of a persistent worker, through RuntimeSandboxAdapter (^5.0 || ^6.0)"
+        "kariricode/runtime": "Its RequestSandbox releases the tenant after every request of a persistent worker, through RuntimeSandboxAdapter (^6.3)"
     },
     "autoload": {
         "psr-4": {
