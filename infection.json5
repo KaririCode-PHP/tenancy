@@ -5,10 +5,9 @@
     // file, socket or database (connections and caches are recorded in
     // memory), so mutant runs can share the machine.
     "source": { "directories": ["src"] },
-    // Infection reflects the sources it mutates; the stand-ins of
-    // kariricode/runtime's contract, not on Packagist yet, are loaded by
-    // the suites' bootstrap (ADR-001).
-    "bootstrap": "tests/bootstrap.php",
+    // Infection reflects the sources it mutates, and RuntimeSandboxAdapter
+    // implements an interface of kariricode/runtime (require-dev, ADR-001).
+    "bootstrap": "vendor/autoload.php",
     // Resolution, the registry and the bridges loop over a few hooks,
     // resolvers or keys only; the test cases covering any mutant
     // (composer mutation runs only those) finish in under 2 s.

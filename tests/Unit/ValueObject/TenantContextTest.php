@@ -10,6 +10,7 @@ use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -98,9 +99,11 @@ final class TenantContextTest extends TestCase
         yield 'NUL byte' => ["tenant\0acme", 'must not contain a NUL byte'];
         yield '64 bytes, cut by PostgreSQL' => [str_repeat('a', 64), 'is longer than the 63 bytes PostgreSQL keeps of an identifier'];
         yield '63 characters, 64 bytes' => [str_repeat('a', 62) . 'é', 'is longer than the 63 bytes PostgreSQL keeps of an identifier'];
+        yield 'the schema of the account' => ['$user', 'must not be "$user", which PostgreSQL reads as the schema named after the account'];
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('schemaNamesThatCannotIsolate')]
     public function aSchemaNameThatCannotIsolateIsRefused(string $schemaName, string $constraint): void
     {
@@ -124,6 +127,7 @@ final class TenantContextTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('cachePrefixesThatCannotIsolate')]
     public function aCachePrefixOutsideTheSafeAlphabetIsRefused(string $prefix): void
     {

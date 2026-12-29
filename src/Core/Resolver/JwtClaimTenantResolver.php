@@ -36,7 +36,20 @@ use stdClass;
  *
  * Example:
  *
- *     (new JwtClaimTenantResolver('org'))->resolve($request)->rawTenantId;
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\JwtClaimTenantResolver;
+ *
+ * // the signature must already have been verified by the authentication layer
+ * $token = base64_encode('{"alg":"HS256"}') . '.' . base64_encode('{"org":"acme"}') . '.signature';
+ * $token = str_replace('=', '', $token);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('Authorization', 'Bearer ' . $token);
+ *
+ * $result = (new JwtClaimTenantResolver('org'))->resolve($request);
+ *
+ * assert($result->rawTenantId === 'acme');
+ * ```
  *
  * References: ADR-002; RFC 7519 §3 and §7.2; RFC 6750 §2.1; RFC 4648 §5.
  *

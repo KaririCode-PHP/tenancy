@@ -25,7 +25,35 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     throw TenantLoaderException::contextMismatch(resolved: $id, loaded: $context->id);
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\Exception\TenantLoaderException;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $loader = new class implements TenantLoader {
+ *     public function find(TenantId $id): ?TenantContext
+ *     {
+ *         $other = TenantId::fromString('0190a5c1-0000-7000-8000-000000000001');
+ *         return TenantContext::forTenant($other, 'Globex');
+ *     }
+ * };
+ * $resolveTenant = new ResolveTenant(new HeaderTenantResolver(), new TenantRegistry(), $loader);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Tenant-ID', '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * try {
+ *     $resolveTenant->bootstrap($request);
+ * } catch (TenantLoaderException $refused) {
+ *     assert($refused->resolvedId?->value === '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *     assert($refused->loadedId?->value !== '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008; SPEC-001 §5.
  *

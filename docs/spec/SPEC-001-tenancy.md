@@ -1,9 +1,9 @@
-# SPEC-001: kariricode/tenancy 4.2.0
+# SPEC-001: kariricode/tenancy 5.3.0
 
 - **Status:** Stable
-- **Version:** 4.2.0
-- **Date:** 2026-12-06 (4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
-- **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
+- **Version:** 5.3.0
+- **Date:** 2026-12-28 (4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
+- **Standards:** KaririCode Specification 4.11.0; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
 - **Error codes:** TN 9200–9299 (kariricode/exception CODE-BLOCKS.md)
 
 ## 1. Purpose
@@ -68,8 +68,8 @@ statuses, options, classes and types, never request values (ADR-008).
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |
 | 9220 | `UnsupportedSubjectException::forScope()` | Validation | — | a scope got a subject of the wrong type |
 | 9221 | `InvalidCacheKeyException::illegalKey()` | Validation (PSR-16) | — | a `setMultiple()` key is neither a string nor an integer |
-| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()` | Validation | — | empty, with a NUL byte, or longer than 63 bytes |
-| 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | — | outside A-Z, a-z, 0-9, `_`, `.`, `-` |
+| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()`, `::schemaNameOfTheAccount()` | Validation | 500 | the schema name is empty, has a NUL byte, is longer than 63 bytes, or is `$user`; the loader builds the context inside the request |
+| 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | 500 | the cache prefix is outside A-Z, a-z, 0-9, `_`, `.`, `-` |
 | 9231 | `TenantLoaderException::contextMismatch()` | Runtime | 500 | the loader returned another tenant's context |
 | 9240 | `ConfigurationException::optionUnknown()`, `::strategyUnknown()`, `::resolversNotAList()`, `::optionNotAString()`, `::optionNotAnInteger()`, `::hooksNotAListOfIds()`, `::headerNameEmpty()`, `::jwtClaimEmpty()`, `::subdomainBasePartsBelowOne()`, `::pathSegmentBelowOne()`, `::pathSegmentBelowTwo()`, `::pathPrefixEmpty()`, `::resolverChainEmpty()`, `::rlsParameterMalformed()`, `::cacheSeparatorInvalid()` | Configuration | — | an option unknown, of the wrong type or out of range; the option is in `$option` |
 | 9241 | `ConfigurationException::bindingMissing()`, `::bindingOfAnotherType()` | Configuration | — | a container entry missing or of the wrong type; `$serviceId`, `$expectedType`, `$givenType` |
@@ -182,11 +182,11 @@ schema)` derives the schema (the id) and the `t_{id}` cache prefix; use
 
 | Package | Integration | Dependency |
 |---|---|---|
-| kariricode/contract ^2.12 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
-| kariricode/exception ^2.0.3 | exception bases, `ErrorCode`, the code registry | require |
+| kariricode/contract ^2.14.1 | `ContextStorage`, `ServiceProvider`, `BindableContainer`, exception families | require |
+| kariricode/exception ^3.0 | exception bases, `ErrorCode`, the code registry | require |
 | kariricode/database ^5.0 | `DatabaseConnectionHook` acts on its `Connection` | suggest |
-| kariricode/runtime ^4.0.5 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
-| kariricode/orm | consumes `OrmTenantBridge::isolationStatement()` and `tenantIdForQuery()` | none |
+| kariricode/runtime ^6.3 | `RuntimeSandboxAdapter` implements its `Sandboxable` | suggest |
+| kariricode/orm, or another query layer | the application runs `OrmTenantBridge::isolationStatement()` and adds `tenantIdForQuery()`; no KaririCode package calls them | none |
 | kariricode/cache, kariricode/logging | PSR-16 and PSR-3 backends the bridges decorate | none |
 
 Only `DatabaseConnectionHook`, `RuntimeSandboxAdapter` and the provider
@@ -196,14 +196,20 @@ name an optional package; the conformance suite checks it.
 
 ### 9.1 SQL identifiers and parameters
 
-`SET search_path TO "{schema}"` quotes the schema name as an identifier,
-embedded quotes doubled; `TenantContext` refuses an empty name, a NUL
-byte and names over 63 bytes, which PostgreSQL would cut, giving two
+`DatabaseScope` quotes the schema name as an identifier, embedded quotes
+doubled; `TenantContext` refuses an empty name, a NUL
+byte, names over 63 bytes, which PostgreSQL would cut, giving two
 tenants whose names share 63 bytes one schema (checked on PostgreSQL
-16). `SET LOCAL` inlines a validated UUID; the parameter name is
+16), and `$user`, which a search_path reads as the schema named after
+the account, quoted or not (ADR-015). `SET LOCAL` inlines a validated UUID; the parameter name is
 configuration, checked as a two-part custom parameter.
 `DatabaseConnectionHook` binds the parameter and the id to
 `set_config()`.
+
+`isolationSql()` and `OrmTenantBridge::isolationStatement()` give a
+`SET LOCAL` for both PostgreSQL strategies: it ends with its transaction and
+has no effect outside one. `searchPathSql()` gives the session-level `SET`
+that `DatabaseConnectionHook` resets on release (ADR-014).
 
 ### 9.2 Resolver trust boundary
 
@@ -244,7 +250,12 @@ another tenant.
 | the ContextStorage cleared from outside | hooks still deactivated on the next `set()` or `clear()` |
 | the loader returns another tenant | nothing bound, 9231 |
 | an unknown option, a wrong value, a missing hook | the boot fails, 9240 or 9241 (ADR-007) |
-| a tenant released, landlord code queries | the database session reset; no schema, no parameter |
+| a tenant header sent twice, a malformed token | not resolved; the next resolver runs, or 9201 |
+| a parameter name that is not a custom parameter | refused, 9240; a schema name is always quoted (§9.1) |
+| a schema name or a cache prefix that cannot isolate | refused before anything is bound, 9222 or 9223 |
+| the ContextStorage fails while the next tenant is bound | no tenant stays bound, unless the storage refuses the release as well (L-11); the exception of the storage reaches the caller |
+| a tenant released with no transaction open, landlord code queries | the database session reset; no schema, no parameter (L-6) |
+| a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
 These cases form the `fail-closed` test group.
 
@@ -266,9 +277,9 @@ signature (§9.2).
 
 ## 10. Quality Gates
 
-The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
+The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 (ADR-011); the results are recorded in
-[QD-V433](../quality/QD-V433-COMPLIANCE.md).
+[QD-V4110-COMPLIANCE](../quality/QD-V4110-COMPLIANCE.md).
 
 ## 11. Known Limitations
 
@@ -277,8 +288,14 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 | L-1 | `SubdomainTenantResolver` returns labels such as `www`; the mapper decides | by design |
 | L-2 | the default cache prefix and separator take 39 of the 64 characters PSR-16 guarantees for a key, and the prefix has the id's hyphens, outside the guaranteed alphabet; PSR-16 implementations may accept them, kariricode/cache does | documented |
 | L-3 | lifecycle hooks act on process-wide resources: not for runtimes that interleave requests in one process; bindings and bridges follow the ContextStorage | documented |
-| L-4 | kariricode/runtime is not on Packagist: `RuntimeSandboxAdapter` is checked against stand-ins of its 4.0.5 contract | open until the runtime is published |
+| L-4 | `RuntimeSandboxAdapter` was checked against stand-ins of the runtime's 4.0.5 contract | closed: kariricode/runtime is a development dependency, and the suites run against its published releases (ADR-001) |
 | L-5 | the search_path set by `DatabaseConnectionHook` holds only the tenant's schema; kariricode/database's `TenancyMiddleware` adds `public` when a session opens | documented |
+| L-6 | `DatabaseConnectionHook` does not check for an open transaction when a tenant is bound or released: PostgreSQL undoes its statement when that transaction is rolled back later, and the session has the previous tenant again | documented |
+| L-7 | `DatabaseConnectionHook` acts on one session: on a connection that splits reads and writes, activation and release can reach different sessions | documented |
+| L-8 | custom cache prefixes can overlap: one that begins with another one followed by the separator shares keys with it; the default prefixes cannot | documented |
+| L-9 | a tenant left bound by an earlier request stays bound until the next one is bound, also when the resolution fails: release it after each request (ADR-001) | documented |
+| L-10 | `TenantContext` does not refuse schema names that begin with `pg_`, which PostgreSQL keeps for itself; `pg_temp` does not separate tenants that share a connection (ADR-015) | documented |
+| L-11 | when the ContextStorage fails while a tenant is released, that tenant can stay bound and the hooks are not deactivated: recycle the worker | documented |
 
 ## 12. Files
 
@@ -297,7 +314,7 @@ The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit 1.3.1
 | src/Core/Scope/ | 4 |
 | src/ValueObject/ | 4 |
 | **src/** | **44** |
-| docs/adr/ | 11 |
+| docs/adr/ | 15 |
 | docs/spec/ | 1 |
 
 ## 13. Errata
@@ -340,6 +357,14 @@ T-13 (IP hosts resolved), T-14 (`metaValue()` and stored nulls), T-15
 (PHPStan max), T-16 (`TenantAware` push-only), T-17 (a tenant could
 flush every tenant's cache), T-19 (illegal keys cast) and T-22 (a public
 constructor on the exception). Their tests are kept.
+
+### 13.4 5.2.2 against 5.3.0
+
+| Id | Severity | Defect | Test |
+|---|---|---|---|
+| S-01 | Critical | for `SchemaSearchPath`, `isolationSql()` and `OrmTenantBridge::isolationStatement()` gave a session-level `SET search_path`: the connection kept the tenant's schema after the transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
+| S-02 | Medium | the schema name `$user` was accepted: a tenant with this name had no schema of its own (ADR-015) | `TenantContextTest::aSchemaNameThatCannotIsolateIsRefused` |
+| S-03 | Low | `SubdomainTenantResolver` gave `10` for the host `10.0.0.7.`, and an empty identifier for a host whose first label is empty (ADR-002) | `SubdomainTenantResolverTest::aHostWithoutASubdomainIsNotResolved` |
 
 ## 14. References
 

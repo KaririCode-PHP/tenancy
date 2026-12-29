@@ -36,9 +36,11 @@ use Psr\Log\NullLogger;
  *   5. TenantRegistry::set() binds it and activates the hooks (9211,
  *      9212).
  *
- * Nothing is bound when a step fails. Identifying the tenant does not
- * authorize the caller: the application checks that the authenticated
- * principal belongs to the tenant (SPEC-001 §9.3).
+ * A step that fails binds nothing. A tenant that an earlier request left
+ * bound is released only in step 5, so release it after each request
+ * (ADR-001). Identifying the tenant does not authorize the caller: the
+ * application checks that the authenticated principal belongs to the tenant
+ * (SPEC-001 §9.3).
  *
  * Preconditions: the loader returns the context of the id it receives.
  *
@@ -50,8 +52,30 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $resolveTenant = new ResolveTenant($chain, $registry, $tenantStore, identifierMapper: $slugs);
- *     $context = $resolveTenant->bootstrap($request); // usually through TenantMiddleware
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $loader = new class implements TenantLoader {
+ *     public function find(TenantId $id): TenantContext
+ *     {
+ *         return TenantContext::forTenant($id, 'Acme Corp');
+ *     }
+ * };
+ * $registry = new TenantRegistry();
+ * $resolveTenant = new ResolveTenant(new HeaderTenantResolver(), $registry, $loader);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Tenant-ID', '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * $context = $resolveTenant->bootstrap($request);
+ *
+ * assert($context->name === 'Acme Corp' && $registry->current() === $context);
+ * ```
  *
  * References: ADR-002; ADR-004; SPEC-001 §5.
  *
@@ -59,13 +83,18 @@ use Psr\Log\NullLogger;
  */
 final readonly class ResolveTenant
 {
+    /** Whether somebody reads the log; the entry of each request is not built for nobody. */
+    private bool $isLogged;
+
     public function __construct(
         private TenantResolver $resolver,
         private TenantRegistry $registry,
         private TenantLoader $loader,
         private ?TenantIdentifierMapper $identifierMapper = null,
         private LoggerInterface $logger = new NullLogger(),
-    ) {}
+    ) {
+        $this->isLogged = $logger::class !== NullLogger::class;
+    }
 
     /**
      * @throws TenantResolutionException 9200, 9201
@@ -90,7 +119,10 @@ final readonly class ResolveTenant
         }
 
         $this->registry->set($context);
-        $this->logger->info('Tenant bound', ['tenant_id' => $id->value, 'tenant_name' => $context->name, 'strategy' => $result->strategy->value]);
+
+        if ($this->isLogged) {
+            $this->logger->info('Tenant bound', ['tenant_id' => $id->value, 'tenant_name' => $context->name, 'strategy' => $result->strategy->value]);
+        }
 
         return $context;
     }

@@ -31,7 +31,16 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     (new PathPrefixTenantResolver(2, 'orgs'))->resolve($request); // /orgs/{id}/reports
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\PathPrefixTenantResolver;
+ *
+ * $request = (new HttpFactory())->createServerRequest('GET', '/orgs/acme/reports');
+ *
+ * $result = (new PathPrefixTenantResolver(2, 'orgs'))->resolve($request);
+ *
+ * assert($result->rawTenantId === 'acme');
+ * ```
  *
  * References: ADR-002; ADR-004; RFC 3986 §3.3.
  *

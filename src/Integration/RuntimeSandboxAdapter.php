@@ -21,7 +21,7 @@ use KaririCode\Runtime\Core\Sandbox\SandboxSnapshot;
  * restore() fails closed: a snapshot this adapter did not capture
  * releases the tenant instead of binding unknown data.
  *
- * Preconditions: kariricode/runtime ^4.0.5 is installed.
+ * Preconditions: kariricode/runtime 6.3 or later is installed.
  *
  * Thread-safety: immutable; RequestSandbox calls it between requests,
  * one request at a time.
@@ -31,7 +31,24 @@ use KaririCode\Runtime\Core\Sandbox\SandboxSnapshot;
  *
  * Example:
  *
- *     $sandbox->register(RuntimeSandboxAdapter::SERVICE_ID, new RuntimeSandboxAdapter(new RuntimeTenantBridge($registry)));
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Integration\RuntimeSandboxAdapter;
+ * use KaririCode\Tenancy\Integration\RuntimeTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $adapter = new RuntimeSandboxAdapter(new RuntimeTenantBridge($registry));
+ *
+ * $snapshot = $adapter->snapshot();
+ * $registry->set($acme);          // the request binds its tenant
+ * $adapter->restore($snapshot);
+ *
+ * assert(!$registry->hasContext());
+ * ```
  *
  * References: ADR-001; kariricode/runtime ADR-002 (RequestSandbox).
  *
@@ -52,8 +69,12 @@ final readonly class RuntimeSandboxAdapter implements Sandboxable
     #[\Override]
     public function restore(SandboxSnapshot $snapshot): void
     {
-        $captured = $snapshot->state['tenant'] ?? null;
+        $this->bridge->restore(self::capturedOrEmpty($snapshot->state['tenant'] ?? null));
+    }
 
-        $this->bridge->restore($captured instanceof TenantSnapshot ? $captured : new TenantSnapshot(null));
+    /** What this adapter captured, or a snapshot without a tenant for any other data. */
+    private static function capturedOrEmpty(mixed $tenant): TenantSnapshot
+    {
+        return $tenant instanceof TenantSnapshot ? $tenant : new TenantSnapshot(null);
     }
 }

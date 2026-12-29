@@ -28,8 +28,14 @@ use Stringable;
  *
  * Example:
  *
- *     $id = TenantId::fromString('0190A5C1-7A4E-7B2C-9D3E-4F5A6B7C8D9E');
- *     $id->value; // '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e'
+ * ```php
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190A5C1-7A4E-7B2C-9D3E-4F5A6B7C8D9E');
+ *
+ * assert($id->value === '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * assert($id->equals(TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e')));
+ * ```
  *
  * References: ADR-004; RFC 9562, §4 (UUID format).
  *
@@ -46,6 +52,10 @@ final readonly class TenantId implements Stringable
     /** @throws TenantResolutionException 9200 when $value is not a canonical UUID */
     public static function fromString(string $value): self
     {
+        if (preg_match(self::CANONICAL_UUID, $value) === 1) {
+            return new self($value);
+        }
+
         $normalized = strtolower(trim($value));
 
         return preg_match(self::CANONICAL_UUID, $normalized) === 1

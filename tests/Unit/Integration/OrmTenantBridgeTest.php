@@ -32,9 +32,9 @@ final class OrmTenantBridgeTest extends TestCase
     {
         $this->registry->set(Tenants::acme());
 
-        self::assertSame('SET search_path TO "tenant_acme"', $this->bridge(DatabaseIsolationStrategy::SchemaSearchPath)->isolationStatement());
+        self::assertSame('SET LOCAL search_path TO "tenant_acme"', $this->bridge(DatabaseIsolationStrategy::SchemaSearchPath)->isolationStatement());
         self::assertSame(['Tenant isolation statement'], $this->logger->messages(LogLevel::DEBUG));
-        self::assertSame(['sql' => 'SET search_path TO "tenant_acme"', 'strategy' => 'schema_search_path', 'tenant_id' => Tenants::ACME], $this->logger->entries[0]['context']);
+        self::assertSame(['sql' => 'SET LOCAL search_path TO "tenant_acme"', 'strategy' => 'schema_search_path', 'tenant_id' => Tenants::ACME], $this->logger->entries[0]['context']);
     }
 
     #[Test]

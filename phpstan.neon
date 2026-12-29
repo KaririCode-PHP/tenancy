@@ -5,7 +5,7 @@ includes:
     - .kcode/vendor/phpstan/phpstan-strict-rules/rules.neon
     - .kcode/vendor/phpstan/phpstan-phpunit/extension.neon
     - .kcode/vendor/phpstan/phpstan-phpunit/rules.neon
-    - .kcode/vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+    - .kcode/cognitive/extension.neon
 
 parameters:
     level: max
@@ -16,11 +16,8 @@ parameters:
     # kcode installs the parser the conformance tests read src/ with.
     scanDirectories:
         - .kcode/vendor/nikic/php-parser/lib
-    # kariricode/runtime is not on Packagist yet: its public contract is
-    # read from the stand-ins the suites load when the package is absent
-    # (tests/bootstrap.php, ADR-001).
     bootstrapFiles:
-        - tests/bootstrap.php
+        - vendor/autoload.php
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: true
     cognitive_complexity:

@@ -28,7 +28,33 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     throw TenantNotFoundException::forId($tenantId);
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\Exception\TenantNotFoundException;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $loader = new class implements TenantLoader {
+ *     public function find(TenantId $id): ?TenantContext
+ *     {
+ *         return null;
+ *     }
+ * };
+ * $resolveTenant = new ResolveTenant(new HeaderTenantResolver(), new TenantRegistry(), $loader);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Tenant-ID', '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * try {
+ *     $resolveTenant->bootstrap($request);
+ * } catch (TenantNotFoundException $refused) {
+ *     assert($refused->tenantId?->value === '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-004; ADR-008.
  *

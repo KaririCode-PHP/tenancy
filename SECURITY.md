@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
 level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
-Specification V4.3.3 §12, §20–§24 and §32.
+Specification V4.11.0 §12, §20–§24 and §32.
 
 ## Policy boundaries
 
@@ -22,6 +22,24 @@ applicable law. This policy is not permission to test any system.
 E-mail [security@kariricode.org](mailto:security@kariricode.org) with a description, the affected
 version and a minimal reproduction. Do not open a public issue for
 vulnerabilities.
+
+## Risk-based remediation targets
+
+For supported releases, a confirmed vulnerability in this package, in a runtime
+dependency or in the tools that build a release is corrected within these
+calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
+
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
+
+They are targets, not guarantees. Specification §24.6 applies as well: a report is
+acknowledged within 7 days and triaged within 14, in private, and disclosure is
+coordinated. A stricter deadline of another policy comes first. An exception
+records its reason, the mitigation, an owner and an expiry date.
 
 ## Supported Versions
 
@@ -55,11 +73,11 @@ after the response ─► RequestSandbox ─► RuntimeSandboxAdapter ─► Ten
 
 | Threat | Control in this package | Residual risk | ASVS 5.0 |
 |---|---|---|---|
-| A request served as another tenant | the loader's context must carry the resolved id (9231); an inactive tenant is refused (9203); a header sent twice is not resolved; nothing is bound when a step fails | resolution identifies, it does not authorize: check the principal's membership in the tenant (SPEC-001 §9.3) | V8.4.1, V8.2.2 |
+| A request served as another tenant | the loader's context must carry the resolved id (9231); an inactive tenant is refused (9203); a header sent twice is not resolved; a step that fails binds nothing | resolution identifies, it does not authorize: check the principal's membership in the tenant (SPEC-001 §9.3) | V8.4.1 |
 | Forged identifiers | the chain order is explicit, the verified token's claim first by default; slugs reach the tenant store only through the application's mapper | a header any client can set is trusted as far as the chain lets it: put it after the token, or behind a gateway that sets it | V8.4.1 |
-| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: use `SET LOCAL` inside each transaction; hooks assume one request at a time per process | V8.4.1 |
-| SQL injection through isolation data | schema names quoted as identifiers, embedded quotes doubled; empty names, NUL bytes and names over 63 bytes refused before binding; the parameter name checked as a two-part custom parameter; the hook binds the parameter and the id | — | V1.2.4 |
-| Two tenants in one schema | names longer than PostgreSQL's 63-byte identifier limit, which the server would cut, are refused (9222) | — | V8.4.1 |
+| A pooled connection carrying a tenant into the next request | `DatabaseConnectionHook` sets the session on activation and resets it on release (`RESET search_path`, the parameter emptied); the worker sandbox releases the tenant after every request; hooks stranded by a cleared storage are released on the next transition | a transaction-mode pooler shares sessions: run the statement of `OrmTenantBridge`, a `SET LOCAL`, inside each transaction instead of the hook; it has no effect outside a transaction; PostgreSQL undoes the hook's statement when a transaction that was open when a tenant was bound or released is rolled back later: end every transaction first, or close the connection; the hook acts on one session, so not on a connection that splits reads and writes; hooks assume one request at a time per process | V8.4.1 |
+| SQL injection through isolation data | schema names quoted as identifiers, embedded quotes doubled; empty names, NUL bytes, names over 63 bytes and `$user` refused before binding; the parameter name checked as a two-part custom parameter; the hook binds the parameter and the id | — | V1.2.4 |
+| Two tenants in one schema | names longer than PostgreSQL's 63-byte identifier limit, which the server would cut, and the name `$user`, which it reads as the schema of the account, are refused (9222) | the package does not compare the contexts that your loader builds, nor refuse the names that PostgreSQL keeps for itself: give each tenant a schema name of its own, and none that begins with `pg_` | V8.4.1 |
 | One tenant evicting the others' cache | `clear()` with a tenant bound returns false and logs a warning; keys outside PSR-16's types throw before anything is written | a tenant cannot flush its own entries: delete by key | V8.4.1 |
 | Silent fallback to weaker isolation | an unknown option or a wrong type fails `fromConfig()`; an option out of range, a missing or wrong hook fails `boot()` | — | V16.5.3 |
 | Request data in logs and responses | exception messages and traces carry ids, statuses, option and type names, never request values; control characters neutralised by kariricode/exception; responses are fixed problem documents | the exception logged by the middleware holds the tenant id: treat logs as confidential | V16.2.5, V16.5.1 |
@@ -71,9 +89,11 @@ Level 2 is the target. The controls above map to these tests:
 
 | Control | Test |
 |---|---|
-| Nothing bound when a step fails; the loader invariant | `ResolveTenantTest` (the `fail-closed` group), `TenantMiddlewareTest` |
-| Sessions reset on release; nothing carried into the next request | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
+| A step that fails binds nothing; the loader invariant | `ResolveTenantTest`, `TenantRegistryTest` and `TenantMiddlewareTest` (the `fail-closed` group) |
+| Sessions reset on release, with no transaction open; the next request starts without the tenant | `DatabaseConnectionHookTest`, `TenancyServiceProviderTest::aPersistentWorkerNeverCarriesATenantIntoTheNextRequest`, `RuntimeTenantBridgeTest` |
+| The isolation statement ends with its transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
 | Hooks released after an outside clear | `TenantRegistryTest::hooksAreDeactivatedEvenAfterTheStorageWasClearedFromOutside` |
+| A header sent twice or a malformed token names no tenant | `HeaderTenantResolverTest`, `JwtClaimTenantResolverTest` |
 | Identifiers quoted, names checked | `DatabaseScopeTest`, `TenantContextTest` |
 | Cache flush refused in tenant scope | `CacheTenantBridgeTest::clearIsRefusedInTenantScope` |
 | No silent fallback | `TenancyConfigurationTest`, `TenancyServiceProviderTest` (the `fail-closed` group) |
@@ -89,18 +109,19 @@ Level 2 is the target. The controls above map to these tests:
   `psr/simple-cache`). `kariricode/database` and `kariricode/runtime`
   are suggested. No network, file or process access of its own.
 - `composer.lock` is committed, resolved from Packagist with a clean
-  Composer home, with no path repository; `require-dev` holds the two
-  packages the suites run against (kariricode/database, kariricode/http),
-  no QA tool.
+  Composer home, with no path repository; `require-dev` holds the
+  packages the suites run against (kariricode/configurator,
+  kariricode/database, kariricode/http, kariricode/runtime), no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
-  and scans the tree for secrets (`kcode secret:scan`).
+  scans the tree for secrets (`kcode secret:scan`) and runs the
+  `fail-closed` tests (`kcode test --group=fail-closed`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 with
-  a verified SHA-256, pins every action by its full commit SHA and runs
+- The toolchain is pinned in `devkit.php`; CI installs the kcode release
+  that `.github/workflows/ci.yml` names, with a verified SHA-256, pins every action by its full commit SHA and runs
   the dependency review on pull requests.
-- Release tags are created by the maintainer (Spec V4.3.3 §32).
+- Release tags are created by the maintainer (Spec V4.11.0 §32).
 
 ## Hardening checklist for applications
 
@@ -112,11 +133,16 @@ Level 2 is the target. The controls above map to these tests:
 - In a persistent worker, install kariricode/runtime or drive
   `RuntimeTenantBridge` around each request; in jobs, use
   `TenantRegistry::run()`.
-- Use `DatabaseConnectionHook` for pooled connections; with a
-  transaction-mode pooler, run `SET LOCAL` in each transaction instead.
+- Use `DatabaseConnectionHook` for pooled connections, and end every
+  transaction before a tenant is bound or released: in a worker, roll back what a
+  request left open before the sandbox releases the tenant. With a
+  transaction-mode pooler, run `OrmTenantBridge::isolationStatement()` first
+  in each transaction instead, and run no query of a tenant outside a
+  transaction: there the statement has no effect.
 - Write row-level security policies that match no row for an empty
   parameter, as `tenant_id::text = current_setting('app.tenant_id',
   true)` does.
 - Inject the cache and log bridges by class; keep the logs, which hold
   tenant ids, confidential.
-- Treat 9212 as a reason to recycle the worker.
+- Treat 9212, and an exception of a `ContextStorage` of your own, as a reason to
+  recycle the worker.

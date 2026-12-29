@@ -10,6 +10,7 @@ use KaririCode\Tenancy\Enum\ResolutionStrategy;
 use KaririCode\Tenancy\Exception\ConfigurationException;
 use KaririCode\Tenancy\Exception\TenancyCode;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -54,11 +55,14 @@ final class SubdomainTenantResolverTest extends TestCase
         yield 'the base domain, fully qualified' => ['https://example.com./', 'host has no label before the 2 of the base domain'];
         yield 'a single label' => ['http://localhost/', 'host has no label before the 2 of the base domain'];
         yield 'an IPv4 address' => ['http://10.0.0.7/', 'host is an IP address'];
+        yield 'an IPv4 address, fully qualified' => ['http://10.0.0.7./', 'host is an IP address'];
         yield 'an IPv6 address' => ['http://[2001:db8::7]:8080/', 'host is an IP address'];
+        yield 'an empty first label' => ['https://.example.com/', 'host starts with an empty label'];
         yield 'no host' => ['/invoices', 'no host'];
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('hostsWithoutATenant')]
     public function aHostWithoutASubdomainIsNotResolved(string $uri, string $reason): void
     {

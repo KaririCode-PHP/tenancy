@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Tenancy\Tests\Unit\Core\Registry;
 
 use ArrayObject;
+use Countable;
 use KaririCode\Tenancy\Core\Registry\ProcessContextStorage;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\CurrentTenant;
@@ -42,6 +43,17 @@ final class ProcessContextStorageTest extends TestCase
         $storage->store(CurrentTenant::class, new stdClass());
 
         self::assertNull($storage->find(CurrentTenant::class));
+    }
+
+    #[Test]
+    public function aSlotUnderAnInterfaceReturnsTheObjectThatImplementsIt(): void
+    {
+        $storage = new ProcessContextStorage();
+        $values = new ArrayObject(['trace']);
+
+        $storage->store(Countable::class, $values);
+
+        self::assertSame($values, $storage->find(Countable::class));
     }
 
     #[Test]

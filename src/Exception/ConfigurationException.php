@@ -30,7 +30,19 @@ use KaririCode\Tenancy\Enum\ResolutionStrategy;
  *
  * Example:
  *
- *     throw ConfigurationException::headerNameEmpty();
+ * ```php
+ * use KaririCode\Tenancy\Configuration\TenancyConfiguration;
+ * use KaririCode\Tenancy\Exception\ConfigurationException;
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ *
+ * try {
+ *     TenancyConfiguration::fromConfig(['stategy' => 'rls_parameter']);
+ * } catch (ConfigurationException $refused) {
+ *     assert($refused->errorCode === TenancyCode::InvalidOption);
+ *     assert($refused->option === 'stategy');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-007; ADR-008.
  *

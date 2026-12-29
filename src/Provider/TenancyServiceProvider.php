@@ -74,10 +74,43 @@ use Psr\SimpleCache\CacheInterface;
  *
  * Example:
  *
- *     $provider = new TenancyServiceProvider(TenancyConfiguration::fromConfig($config['tenancy'] ?? []));
- *     $provider->register($container);
- *     $provider->boot();
- *     $pipeline->pipe($container->get(TenantMiddleware::class));
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
+ * use KaririCode\Tenancy\Provider\TenancyServiceProvider;
+ *
+ * $container = new class implements BindableContainer {
+ *     private array $factories = [];
+ *     private array $services = [];
+ *     public function get(string $id): mixed
+ *     {
+ *         return $this->services[$id] ??= ($this->factories[$id])();
+ *     }
+ *     public function has(string $id): bool
+ *     {
+ *         return isset($this->factories[$id]) || isset($this->services[$id]);
+ *     }
+ *     public function bind(
+ *         string $abstract,
+ *         callable|string|null $concrete,
+ *         bool $singleton = false,
+ *     ): void
+ *     {
+ *         $this->factories[$abstract] = $concrete;
+ *     }
+ *     public function instance(string $abstract, mixed $value): void
+ *     {
+ *         $this->services[$abstract] = $value;
+ *     }
+ * };
+ *
+ * $provider = new TenancyServiceProvider();
+ * $provider->register($container);
+ * $provider->boot();
+ *
+ * $chain = $container->get(ChainTenantResolver::class);
+ * assert($chain->name() === 'chain(jwt(tenant_id), header(X-Tenant-ID))');
+ * ```
  *
  * References: ADR-001; ADR-007; kariricode/contract DI\ServiceProvider.
  *

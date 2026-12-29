@@ -19,7 +19,7 @@ use Psr\Log\NullLogger;
 /**
  * Sets the session of a PostgreSQL connection for the tenant when the
  * registry activates it, and resets it when the tenant is released, so
- * a pooled connection never carries one tenant into the next request:
+ * the next request does not find the tenant on a pooled connection:
  *
  *   SchemaSearchPath  activate: SET search_path TO "{schema}"
  *                     release:  RESET search_path
@@ -39,9 +39,14 @@ use Psr\Log\NullLogger;
  * tenant: `$hook->onTenantActivated($registry->current())`.
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
- * is PostgreSQL; with a transaction-mode pooler between the application
- * and the server, sessions are shared, so use OrmTenantBridge's SET LOCAL
- * inside each transaction instead.
+ * is PostgreSQL and one session, not one that splits reads and writes; no
+ * transaction is open when a tenant is bound or released, because
+ * PostgreSQL undoes the statement if that transaction is rolled back later,
+ * and the session has the previous tenant again. With a
+ * transaction-mode pooler between the application and the server, sessions
+ * are shared, so do not use this hook: run
+ * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each
+ * transaction instead (ADR-014).
  *
  * Thread-safety: immutable; the connection it acts on is one session,
  * used by one request at a time (ADR-005).
@@ -51,10 +56,22 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $registry = new TenantRegistry($storage, hooks: [new DatabaseConnectionHook($connection, new DatabaseScope())]);
+ * ```php
+ * // illustrative: needs a PostgreSQL server and the application's kariricode/database Connection
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+ * use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
  *
- * References: ADR-005; ADR-010; PostgreSQL 16, set_config() (§9.28.1)
- * and RESET.
+ * $hook = new DatabaseConnectionHook($connection, new DatabaseScope());
+ * $registry = new TenantRegistry(hooks: [$hook]);
+ *
+ * // SET search_path on activation, reset on release
+ * $registry->run($acme, static fn (): array => $connection->executeQuery('SELECT * FROM invoices')
+ *     ->fetchAllAssociative());
+ * ```
+ *
+ * References: ADR-005; ADR-010; ADR-014; PostgreSQL 16, set_config()
+ * (§9.28.1) and RESET.
  *
  * @see https://www.postgresql.org/docs/16/functions-admin.html#FUNCTIONS-ADMIN-SET
  *

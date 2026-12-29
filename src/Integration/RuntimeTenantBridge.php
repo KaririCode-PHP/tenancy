@@ -27,9 +27,23 @@ use KaririCode\Tenancy\Core\Registry\TenantRegistry;
  *
  * Example:
  *
- *     $snapshot = $bridge->snapshot();
- *     // … handle the request …
- *     $bridge->restore($snapshot);
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Integration\RuntimeTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $bridge = new RuntimeTenantBridge($registry);
+ *
+ * $before = $bridge->snapshot();
+ * $registry->set($acme);
+ * $bridge->restore($before);
+ *
+ * assert($registry->currentOrNull() === null);
+ * ```
  *
  * References: ADR-001; ADR-005.
  *

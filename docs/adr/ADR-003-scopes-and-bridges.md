@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.0.0; amended 2026-09-29 (4.0.1) and 2026-12-06 (4.2.0)
+Accepted — V4.0.0; amended 2026-09-29 (4.0.1), 2026-12-06 (4.2.0) and 2026-12-28 (5.3.0, ADR-014 and ADR-015)
 
 ## Date
 
@@ -57,6 +57,11 @@ Bridges now keep nothing and read the registry per call.
   built-in parameter (checked on PostgreSQL 16).
 - `DatabaseConnectionHook` (ADR-010) is the connection-level counterpart
   of `OrmTenantBridge`: a lifecycle hook, not a bridge read per call.
+
+### Amendment 2026-12-28 (5.3.0)
+
+ADR-015 adds the schema name `$user` to the ones that `TenantContext`
+refuses. ADR-014 changes what `isolationSql()` returns.
 
 ## Consequences
 

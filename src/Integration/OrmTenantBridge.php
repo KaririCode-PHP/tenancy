@@ -20,14 +20,18 @@ use Psr\Log\NullLogger;
  * type of that layer:
  *
  *   isolationStatement()  the statement to run first, inside each
+ *                         transaction: a SET LOCAL, which ends with the
  *                         transaction (SchemaSearchPath, RlsParameter);
  *   tenantIdForQuery()    the value of the `tenant_id = ?` condition
  *                         (QueryCondition).
  *
- * Both are null when no tenant is bound, so landlord queries never get
- * the previous tenant's schema, and when the strategy does not use them.
+ * Both are null when no tenant is bound and when the strategy does not use
+ * them.
  *
- * Preconditions: none.
+ * Preconditions: the statement runs inside a transaction, before its
+ * queries. Outside a transaction it has no effect, and the queries run
+ * without the tenant: use DatabaseConnectionHook for connections that run
+ * queries outside transactions (ADR-014).
  *
  * Thread-safety: immutable and shared; the tenant comes from the
  * registry's ContextStorage on every call.
@@ -36,10 +40,26 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $sql = $bridge->isolationStatement(); // SET LOCAL app.tenant_id = '…', or null
- *     $tenantId = $bridge->tenantIdForQuery(); // for WHERE tenant_id = ?, or null
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
+ * use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+ * use KaririCode\Tenancy\Integration\OrmTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
  *
- * References: ADR-003; ADR-010.
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $scope = new DatabaseScope(DatabaseIsolationStrategy::QueryCondition);
+ * $bridge = new OrmTenantBridge($scope, $registry);
+ *
+ * assert($bridge->tenantIdForQuery() === null);
+ * $registry->set($acme);
+ * assert($bridge->tenantIdForQuery() === $id->value);   // for WHERE tenant_id = ?
+ * ```
+ *
+ * References: ADR-003; ADR-010; ADR-014.
  *
  * @api
  */

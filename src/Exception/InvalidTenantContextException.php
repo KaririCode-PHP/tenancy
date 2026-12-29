@@ -15,9 +15,10 @@ use KaririCode\Tenancy\ValueObject\TenantId;
 /**
  * Reports a tenant context built with a schema name or a cache prefix
  * that would not isolate the tenant: an empty schema name, one with a NUL
- * byte, or one longer than PostgreSQL's 63-byte identifier limit, which
- * the server cuts, so two tenants whose names share 63 bytes would share
- * a schema (9222); a cache prefix outside A-Z, a-z, 0-9, `_`, `.` and
+ * byte, one longer than PostgreSQL's 63-byte identifier limit, which the
+ * server cuts, so two tenants whose names share 63 bytes would share a
+ * schema, or `$user`, which a search_path reads as the schema named after
+ * the account (9222); a cache prefix outside A-Z, a-z, 0-9, `_`, `.` and
  * `-` (9223). The loader builds contexts from the tenant store, so the
  * failure surfaces there, before anything is bound.
  *
@@ -29,9 +30,25 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     throw InvalidTenantContextException::schemaNameEmpty($id);
+ * ```php
+ * use KaririCode\Tenancy\Exception\InvalidTenantContextException;
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
  *
- * References: ADR-003; ADR-008; PostgreSQL 16, §4.1.1 (identifiers).
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * try {
+ *     TenantContext::forTenant($id, 'Acme Corp', schemaName: str_repeat('a', 64));
+ * } catch (InvalidTenantContextException $refused) {
+ *     assert($refused->errorCode === TenancyCode::InvalidSchemaName);
+ *     assert($refused->tenantId === $id);
+ * }
+ * assert(isset($refused));
+ * ```
+ *
+ * References: ADR-003; ADR-008; ADR-015; PostgreSQL 16, §4.1.1
+ * (identifiers).
  *
  * @see https://www.postgresql.org/docs/16/sql-syntax-lexical.html#SQL-SYNTAX-IDENTIFIERS
  *
@@ -69,6 +86,14 @@ final class InvalidTenantContextException extends ValidationException implements
     public static function schemaNameTooLong(TenantId $id): self
     {
         $invalid = new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . ' is longer than the 63 bytes PostgreSQL keeps of an identifier.');
+        $invalid->tenantId = $id;
+
+        return $invalid;
+    }
+
+    public static function schemaNameOfTheAccount(TenantId $id): self
+    {
+        $invalid = new self(TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::quote($id->value) . ' must not be "$user", which PostgreSQL reads as the schema named after the account.');
         $invalid->tenantId = $id;
 
         return $invalid;

@@ -23,8 +23,14 @@ namespace KaririCode\Tenancy\Enum;
  *
  * Example:
  *
- *     $status = TenantStatus::from($row['status']); // 'active'
- *     $status->allowsRequests();                    // true
+ * ```php
+ * use KaririCode\Tenancy\Enum\TenantStatus;
+ *
+ * $status = TenantStatus::from('suspended');
+ *
+ * assert(!$status->allowsRequests() && !$status->isTerminal());
+ * assert(TenantStatus::Terminated->isTerminal());
+ * ```
  *
  * References: SPEC-001 §2.1.
  *

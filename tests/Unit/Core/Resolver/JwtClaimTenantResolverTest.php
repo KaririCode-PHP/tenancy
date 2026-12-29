@@ -11,6 +11,7 @@ use KaririCode\Tenancy\Exception\ConfigurationException;
 use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -74,6 +75,7 @@ final class JwtClaimTenantResolverTest extends TestCase
 
     /** @param array<string, string> $headers */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('noBearerToken')]
     public function aRequestWithoutABearerTokenIsNotResolved(array $headers): void
     {
@@ -84,6 +86,7 @@ final class JwtClaimTenantResolverTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function twoAuthorizationHeadersAreNotResolved(): void
     {
         $token = self::token(['tenant_id' => 'acme']);
@@ -102,6 +105,7 @@ final class JwtClaimTenantResolverTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('payloadsThatAreNotObjects')]
     public function aPayloadThatIsNotAJsonObjectIsNotResolved(string $payload): void
     {
@@ -126,6 +130,7 @@ final class JwtClaimTenantResolverTest extends TestCase
 
     /** @param array<string, mixed> $claims */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('claimsThatNameNoTenant')]
     public function aClaimThatNamesNoTenantIsNotResolved(array $claims): void
     {
@@ -136,6 +141,7 @@ final class JwtClaimTenantResolverTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aListPayloadIsNotAnObjectWithTheClaim(): void
     {
         $request = new ServerRequest('GET', '/', ['Authorization' => 'Bearer eyJhbGciOiJIUzI1NiJ9.' . rtrim(strtr(base64_encode('["acme"]'), '+/', '-_'), '=') . '.sig']);

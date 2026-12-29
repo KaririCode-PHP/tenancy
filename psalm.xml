@@ -14,17 +14,6 @@
         <directory name="src"/>
     </projectFiles>
 
-    <!--
-        kariricode/runtime is not on Packagist yet: RuntimeSandboxAdapter
-        and the provider are analysed against the stand-ins of its public
-        contract that the suites load when the package is absent (ADR-001).
-    -->
-    <stubs>
-        <file name="tests/Fixture/Runtime/Sandboxable.php"/>
-        <file name="tests/Fixture/Runtime/SandboxSnapshot.php"/>
-        <file name="tests/Fixture/Runtime/RequestSandbox.php"/>
-    </stubs>
-
     <issueHandlers>
         <!--
             Tool limitation (Psalm 6.19): PHP 8.4 interface properties

@@ -50,8 +50,20 @@ use Throwable;
  *
  * Example:
  *
- *     $registry = new TenantRegistry($contextStorage, hooks: [$connectionHook]);
- *     $registry->run($context, static fn(TenantContext $tenant): int => $job->handle());
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ *
+ * $schema = $registry->run($acme, static fn (TenantContext $tenant): string => $tenant->schemaName);
+ *
+ * assert($schema === 'tenant_acme');
+ * assert(!$registry->hasContext());
+ * ```
  *
  * References: ADR-001; ADR-005; ADR-009; kariricode/contract ADR-005.
  *
@@ -75,6 +87,20 @@ final class TenantRegistry
      */
     public function set(TenantContext $context): void
     {
+        // Without hooks nothing reacts to the release: the new binding takes the place of the old one.
+        if ($this->hooks === []) {
+            try {
+                $this->context->store(CurrentTenant::class, new CurrentTenant($context));
+            } catch (Throwable $failure) {
+                // The storage refused the new tenant: the one before it must not stay bound.
+                $this->unbind();
+
+                throw $failure;
+            }
+
+            return;
+        }
+
         $this->clear();
         $this->context->store(CurrentTenant::class, new CurrentTenant($context));
         $this->activated = $context;
@@ -143,7 +169,7 @@ final class TenantRegistry
     /** @throws TenantLifecycleException 9210 when no tenant is bound */
     public function current(): TenantContext
     {
-        return $this->currentOrNull() ?? throw TenantLifecycleException::noTenantBound();
+        return $this->context->find(CurrentTenant::class)->context ?? throw TenantLifecycleException::noTenantBound();
     }
 
     public function currentOrNull(): ?TenantContext

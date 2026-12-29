@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.0.0; amended 2026-09-29 (4.0.1) and 2026-12-06 (4.2.0)
+Accepted — V4.0.0; amended 2026-09-29 (4.0.1), 2026-12-06 (4.2.0) and 2026-12-28 (5.3.0)
 
 ## Date
 
@@ -78,6 +78,16 @@ Packagist it becomes a development dependency and the stand-ins go. The
 binding itself now lives in the ContextStorage (ADR-009); the adapter
 still releases it and its hooks.
 
+### Amendment 2026-12-28: the published runtime replaces the stand-ins
+
+kariricode/runtime is on Packagist, so it is a development dependency
+(`^6.3`) and the stand-ins are gone, as the amendment above
+planned and as Specification 4.9.0 (E-096) asks: no test copies a type
+that another KaririCode package publishes. The suites, PHPStan, Psalm and
+Infection read the released `Sandboxable`, `SandboxSnapshot` and
+`RequestSandbox`; CI resolves 6.3.0 in its job with the lowest
+dependencies. The package stays optional for applications.
+
 ## Consequences
 
 ### Positive
@@ -89,8 +99,8 @@ still releases it and its hooks.
 ### Negative
 
 - One extra class.
-- Until the runtime is published the suites check the adapter against
-  stand-ins, which must track its contract.
+- Until the runtime was published the suites checked the adapter against
+  stand-ins, which had to track its contract (amendment of 2026-12-28).
 
 ## Alternatives Considered
 

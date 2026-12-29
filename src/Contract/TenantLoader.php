@@ -28,15 +28,23 @@ use KaririCode\Tenancy\ValueObject\TenantId;
  *
  * Example:
  *
- *     final readonly class TenantStore implements TenantLoader
- *     {
- *         public function find(TenantId $id): ?TenantContext
- *         {
- *             $row = $this->rows->byId($id->value);
+ * ```php
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
  *
- *             return $row === null ? null : TenantContext::forTenant($id, $row['name'], TenantStatus::from($row['status']));
- *         }
+ * $loader = new class implements TenantLoader {
+ *     private array $names = ['0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e' => 'Acme Corp'];
+ *     public function find(TenantId $id): ?TenantContext
+ *     {
+ *         $name = $this->names[$id->value] ?? null;
+ *         return $name === null ? null : TenantContext::forTenant($id, $name);
  *     }
+ * };
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * assert($loader->find($id)?->name === 'Acme Corp');
+ * ```
  *
  * References: ADR-004; SPEC-001 §5; Spec V4.3.3 §9.3.
  *

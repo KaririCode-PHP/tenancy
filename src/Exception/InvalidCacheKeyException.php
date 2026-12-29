@@ -25,7 +25,41 @@ use Psr\SimpleCache\InvalidArgumentException;
  *
  * Example:
  *
- *     throw InvalidCacheKeyException::illegalKey('float');
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\CacheScope;
+ * use KaririCode\Tenancy\Exception\InvalidCacheKeyException;
+ * use KaririCode\Tenancy\Integration\CacheTenantBridge;
+ * use Psr\SimpleCache\CacheInterface;
+ *
+ * $store = new class implements CacheInterface {
+ *     public array $items = [];
+ *     public function get(string $key, mixed $default = null): mixed
+ *     {
+ *         return $this->items[$key] ?? $default;
+ *     }
+ *     public function set(string $key, mixed $value, $ttl = null): bool
+ *     {
+ *         $this->items[$key] = $value;
+ *         return true;
+ *     }
+ *     public function delete(string $key): bool { unset($this->items[$key]); return true; }
+ *     public function clear(): bool { $this->items = []; return true; }
+ *     public function getMultiple(iterable $keys, mixed $default = null): iterable { return []; }
+ *     public function setMultiple(iterable $values, $ttl = null): bool { return true; }
+ *     public function deleteMultiple(iterable $keys): bool { return true; }
+ *     public function has(string $key): bool { return isset($this->items[$key]); }
+ * };
+ * $cache = new CacheTenantBridge($store, new CacheScope(), new TenantRegistry());
+ * $values = (static fn () => yield 1.5 => 'pro')();
+ *
+ * try {
+ *     $cache->setMultiple($values);
+ * } catch (InvalidCacheKeyException $refused) {
+ *     assert($refused->givenType === 'float');
+ * }
+ * assert(isset($refused) && $store->items === []);
+ * ```
  *
  * References: ADR-006; ADR-008; PSR-16 §1.4 (keys) and §2 (exceptions).
  *

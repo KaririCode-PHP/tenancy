@@ -34,8 +34,22 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $chain = new ChainTenantResolver([new JwtClaimTenantResolver(), new HeaderTenantResolver()]);
- *     $chain->name(); // 'chain(jwt(tenant_id), header(X-Tenant-ID))'
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\ChainTenantResolver;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\Core\Resolver\JwtClaimTenantResolver;
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ *
+ * $chain = new ChainTenantResolver([new JwtClaimTenantResolver(), new HeaderTenantResolver()]);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Tenant-ID', '0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ *
+ * $result = $chain->resolve($request);
+ *
+ * assert($result->strategy === ResolutionStrategy::Header);
+ * assert($chain->name() === 'chain(jwt(tenant_id), header(X-Tenant-ID))');
+ * ```
  *
  * References: ADR-002; Gamma et al. (1994), Chain of Responsibility.
  *
@@ -43,6 +57,9 @@ use Psr\Log\NullLogger;
  */
 final readonly class ChainTenantResolver implements TenantResolver
 {
+    /** Whether somebody reads the log; the entry of each request is not built for nobody. */
+    private bool $isLogged;
+
     /**
      * @param list<TenantResolver> $resolvers in priority order
      *
@@ -55,6 +72,8 @@ final readonly class ChainTenantResolver implements TenantResolver
         if ($resolvers === []) {
             throw ConfigurationException::resolverChainEmpty();
         }
+
+        $this->isLogged = $logger::class !== NullLogger::class;
     }
 
     #[\Override]
@@ -67,7 +86,9 @@ final readonly class ChainTenantResolver implements TenantResolver
             $result = $resolver->resolve($request);
 
             if ($result->resolved) {
-                $this->logger->debug('A resolver identified the tenant', ['resolver' => $resolver->name(), 'trace' => $result->trace]);
+                if ($this->isLogged) {
+                    $this->logger->debug('A resolver identified the tenant', ['resolver' => $resolver->name(), 'trace' => $result->trace]);
+                }
 
                 return $result;
             }

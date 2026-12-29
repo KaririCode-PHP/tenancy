@@ -26,8 +26,18 @@ use KaririCode\Tenancy\ValueObject\TenantContext;
  *
  * Example:
  *
- *     $scope->enrich(['order' => 42], $context);
- *     // ['order' => 42, 'tenant_id' => '0190a5c1-…', 'tenant_name' => 'Acme Corp']
+ * ```php
+ * use KaririCode\Tenancy\Core\Scope\LogScope;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ *
+ * $entry = (new LogScope())->enrich(['order' => 42], $acme);
+ *
+ * assert($entry === ['order' => 42, 'tenant_id' => $id->value, 'tenant_name' => 'Acme Corp']);
+ * ```
  *
  * References: ADR-003; PSR-3 §1.3 (context).
  *

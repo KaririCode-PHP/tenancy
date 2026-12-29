@@ -467,7 +467,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.8.1', 'error-code-range' => 'TN 9200–9299', 'providers' => [\KaririCode\Tenancy\Provider\TenancyServiceProvider::class]],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.11.0', 'error-code-range' => 'TN 9200–9299', 'providers' => [\KaririCode\Tenancy\Provider\TenancyServiceProvider::class]],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -478,7 +478,7 @@ final class ArfaConformanceTest extends TestCase
         // that adapt to them (ADR-001, ADR-010).
         self::assertSame(
             [
-                'php' => '^8.4', 'kariricode/contract' => '^2.14.1', 'kariricode/exception' => '^2.1', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
+                'php' => '^8.4', 'kariricode/contract' => '^2.14.1', 'kariricode/exception' => '^3.0', 'psr/http-factory' => '^1.1', 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0', 'psr/http-server-middleware' => '^1.0', 'psr/log' => '^3.0', 'psr/simple-cache' => '^3.0',
             ],
             self::at($composer, 'require'),
@@ -486,7 +486,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(['kariricode/database', 'kariricode/runtime'], array_keys((array) self::at($composer, 'suggest')));
         // Integration packages the suites run against, never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
-        self::assertSame(['kariricode/configurator' => '^6.0.1', 'kariricode/database' => '^5.0', 'kariricode/http' => '^6.1'], self::at($composer, 'require-dev'));
+        self::assertSame(['kariricode/configurator' => '^7.1', 'kariricode/database' => '^5.0', 'kariricode/http' => '^6.3', 'kariricode/runtime' => '^6.3'], self::at($composer, 'require-dev'));
 
         foreach (['require', 'require-dev', 'suggest'] as $section) {
             self::assertNull(self::at($composer, $section, 'kariricode/framework'), $section);
@@ -673,7 +673,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(13, $adrs);
+        self::assertCount(15, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

@@ -11,10 +11,13 @@ use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\Core\Registry\ProcessContextStorage;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Tests\Support\RecordingHook;
+use KaririCode\Tenancy\Tests\Support\RecordingStorage;
+use KaririCode\Tenancy\Tests\Support\RefusingStorage;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\CurrentTenant;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +65,23 @@ final class TenantRegistryTest extends TestCase
         self::assertSame(Tenants::ACME, $registry->currentOrNull()?->id->value);
         self::assertTrue($registry->hasContext());
         self::assertSame(Tenants::ACME, $storage->find(CurrentTenant::class)?->context?->id->value);
+    }
+
+    #[Test]
+    public function withoutHooksTheNextTenantTakesThePlaceOfTheLastInOneWrite(): void
+    {
+        $storage = new RecordingStorage();
+        $registry = new TenantRegistry($storage);
+
+        $registry->set(Tenants::acme());
+        $registry->set(Tenants::globex());
+
+        self::assertSame(Tenants::GLOBEX, $registry->current()->id->value);
+        self::assertSame([Tenants::ACME, Tenants::GLOBEX], $storage->tenants);
+
+        $registry->clear();
+
+        self::assertNull($registry->currentOrNull());
     }
 
     #[Test]
@@ -283,6 +303,58 @@ final class TenantRegistryTest extends TestCase
         $registry->set(Tenants::globex());
 
         self::assertSame(['db+Acme', 'db-Acme', 'db+Globex'], $this->journal->getArrayCopy());
+    }
+
+    // ── A storage that fails ─────────────────────────────────────────────
+
+    /** @return iterable<string, array{bool}> */
+    public static function withAndWithoutAHook(): iterable
+    {
+        yield 'without hooks' => [false];
+        yield 'with a hook' => [true];
+    }
+
+    /** The caller asked for another tenant, so the one before must not stay bound. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('withAndWithoutAHook')]
+    public function aStorageThatFailsToBindTheNextTenantLeavesNoneBound(bool $hooked): void
+    {
+        $storage = new RefusingStorage();
+        $registry = new TenantRegistry($storage, $hooked ? [new RecordingHook('db', $this->journal)] : []);
+        $registry->set(Tenants::acme());
+        $storage->refused = Tenants::GLOBEX;
+
+        try {
+            $registry->set(Tenants::globex());
+            self::fail('no exception');
+        } catch (RuntimeException $failure) {
+            self::assertSame('the storage failed', $failure->getMessage());
+        }
+
+        self::assertNull($registry->currentOrNull());
+    }
+
+    /** The tenant of the work must not stay bound when the one before cannot be bound again. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('withAndWithoutAHook')]
+    public function runLeavesNoTenantWhenTheStorageFailsToBindTheOneBefore(bool $hooked): void
+    {
+        $storage = new RefusingStorage();
+        $registry = new TenantRegistry($storage, $hooked ? [new RecordingHook('db', $this->journal)] : []);
+        $registry->set(Tenants::acme());
+
+        try {
+            $registry->run(Tenants::globex(), static function () use ($storage): void {
+                $storage->refused = Tenants::ACME;
+            });
+            self::fail('no exception');
+        } catch (RuntimeException $failure) {
+            self::assertSame('the storage failed', $failure->getMessage());
+        }
+
+        self::assertNull($registry->currentOrNull());
     }
 
     // ── run() ────────────────────────────────────────────────────────────

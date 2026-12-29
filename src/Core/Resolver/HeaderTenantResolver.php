@@ -30,7 +30,17 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     (new HeaderTenantResolver('X-Workspace'))->resolve($request)->rawTenantId;
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ *
+ * $resolver = new HeaderTenantResolver('X-Workspace');
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices')
+ *     ->withHeader('X-Workspace', 'acme');
+ *
+ * assert($resolver->resolve($request)->rawTenantId === 'acme');
+ * assert(!$resolver->resolve($request->withAddedHeader('X-Workspace', 'globex'))->resolved);
+ * ```
  *
  * References: ADR-002; RFC 9110 §5.3 (field order and combination).
  *
@@ -40,12 +50,16 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final readonly class HeaderTenantResolver implements TenantResolver
 {
+    private string $source;
+
     /** @throws ConfigurationException 9240 for an empty header name */
     public function __construct(private string $headerName = 'X-Tenant-ID')
     {
         if (trim($headerName) === '') {
             throw ConfigurationException::headerNameEmpty();
         }
+
+        $this->source = "header {$headerName}";
     }
 
     #[\Override]
@@ -55,10 +69,10 @@ final readonly class HeaderTenantResolver implements TenantResolver
         $raw = trim($values[0] ?? '');
 
         return match (true) {
-            $values === [] => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} absent"),
-            count($values) > 1 => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} sent more than once"),
-            $raw === '' => ResolutionResult::unresolved(ResolutionStrategy::Header, "header {$this->headerName} empty"),
-            default => ResolutionResult::found(rawTenantId: $raw, strategy: ResolutionStrategy::Header, trace: "header {$this->headerName}"),
+            $values === [] => ResolutionResult::unresolved(ResolutionStrategy::Header, "{$this->source} absent"),
+            count($values) > 1 => ResolutionResult::unresolved(ResolutionStrategy::Header, "{$this->source} sent more than once"),
+            $raw === '' => ResolutionResult::unresolved(ResolutionStrategy::Header, "{$this->source} empty"),
+            default => ResolutionResult::found(rawTenantId: $raw, strategy: ResolutionStrategy::Header, trace: $this->source),
         };
     }
 

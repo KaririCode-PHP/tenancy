@@ -25,7 +25,14 @@ namespace KaririCode\Tenancy\Enum;
  *
  * Example:
  *
- *     ResolutionStrategy::from('jwt_claim'); // ResolutionStrategy::JwtClaim
+ * ```php
+ * use KaririCode\Tenancy\Enum\ResolutionStrategy;
+ *
+ * $chain = ResolutionStrategy::defaultChain();
+ *
+ * assert($chain[0] === ResolutionStrategy::JwtClaim && count($chain) === 4);
+ * assert(ResolutionStrategy::from('path_prefix') === ResolutionStrategy::PathPrefix);
+ * ```
  *
  * References: ADR-002; ADR-004; SPEC-001 §2.1.
  *
@@ -41,7 +48,8 @@ enum ResolutionStrategy: string
     /**
      * Every strategy, the bearer token's claim first: once the
      * authentication layer has verified the token, a claim is harder to
-     * forge than a header.
+     * forge than a header. This is not the default of the `resolvers`
+     * option, which is the claim and then the header (TenancyConfiguration).
      *
      * @return non-empty-list<self>
      */

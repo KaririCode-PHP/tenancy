@@ -41,8 +41,41 @@ use Psr\SimpleCache\CacheInterface;
  *
  * Example:
  *
- *     $cache = new CacheTenantBridge($psr16, new CacheScope(), $registry);
- *     $cache->set('plan', 'enterprise'); // inner key 't_{id}.plan'
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Scope\CacheScope;
+ * use KaririCode\Tenancy\Integration\CacheTenantBridge;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ * use Psr\SimpleCache\CacheInterface;
+ *
+ * $store = new class implements CacheInterface {
+ *     public array $items = [];
+ *     public function get(string $key, mixed $default = null): mixed
+ *     {
+ *         return $this->items[$key] ?? $default;
+ *     }
+ *     public function set(string $key, mixed $value, $ttl = null): bool
+ *     {
+ *         $this->items[$key] = $value;
+ *         return true;
+ *     }
+ *     public function delete(string $key): bool { unset($this->items[$key]); return true; }
+ *     public function clear(): bool { $this->items = []; return true; }
+ *     public function getMultiple(iterable $keys, mixed $default = null): iterable { return []; }
+ *     public function setMultiple(iterable $values, $ttl = null): bool { return true; }
+ *     public function deleteMultiple(iterable $keys): bool { return true; }
+ *     public function has(string $key): bool { return isset($this->items[$key]); }
+ * };
+ * $id = TenantId::fromString('0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e');
+ * $acme = TenantContext::forTenant($id, 'Acme Corp', schemaName: 'tenant_acme');
+ * $registry = new TenantRegistry();
+ * $cache = new CacheTenantBridge($store, new CacheScope(), $registry);
+ *
+ * $registry->run($acme, static fn (): bool => $cache->set('plan', 'enterprise'));
+ *
+ * assert(array_keys($store->items) === ['t_0190a5c1-7a4e-7b2c-9d3e-4f5a6b7c8d9e.plan']);
+ * ```
  *
  * References: ADR-003; ADR-006; PSR-16.
  *

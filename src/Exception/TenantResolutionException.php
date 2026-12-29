@@ -31,7 +31,33 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     throw TenantResolutionException::notResolved('[header(X-Tenant-ID)] header absent');
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Tenancy\Contract\TenantLoader;
+ * use KaririCode\Tenancy\Core\Bootstrap\ResolveTenant;
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Core\Resolver\HeaderTenantResolver;
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ * use KaririCode\Tenancy\Exception\TenantResolutionException;
+ * use KaririCode\Tenancy\ValueObject\TenantContext;
+ * use KaririCode\Tenancy\ValueObject\TenantId;
+ *
+ * $loader = new class implements TenantLoader {
+ *     public function find(TenantId $id): ?TenantContext
+ *     {
+ *         return null;
+ *     }
+ * };
+ * $resolveTenant = new ResolveTenant(new HeaderTenantResolver(), new TenantRegistry(), $loader);
+ * $request = (new HttpFactory())->createServerRequest('GET', 'https://api.example.com/invoices');
+ *
+ * try {
+ *     $resolveTenant->bootstrap($request);
+ * } catch (TenantResolutionException $refused) {
+ *     assert($refused->errorCode === TenancyCode::TenantNotResolved);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002; ADR-008; OWASP ASVS 5.0 V16.2.5.
  *

@@ -32,11 +32,18 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $registry->clear();
- *     } catch (TenantLifecycleException $e) {
- *         $failures = $e->failures; // each hook that failed
- *     }
+ * ```php
+ * use KaririCode\Tenancy\Core\Registry\TenantRegistry;
+ * use KaririCode\Tenancy\Exception\TenancyCode;
+ * use KaririCode\Tenancy\Exception\TenantLifecycleException;
+ *
+ * try {
+ *     (new TenantRegistry())->current();
+ * } catch (TenantLifecycleException $refused) {
+ *     assert($refused->errorCode === TenancyCode::NoTenantBound);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-005; ADR-008.
  *
