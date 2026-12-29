@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [5.3.0] - 2026-12-28
+## [5.3.0] - 2026-12-29
 
 `composer update kariricode/tenancy` alone can leave 5.2.2 in place and report
 no error. This version needs `kariricode/exception` 3.0, and a requirement of
