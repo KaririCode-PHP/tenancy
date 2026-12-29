@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V5.2.3; amends ADR-010 (its advice for transaction-mode poolers) and ADR-003 (what `isolationSql()` returns)
+Accepted — V5.3.0; amends ADR-010 (its advice for transaction-mode poolers) and ADR-003 (what `isolationSql()` returns)
 
 ## Date
 

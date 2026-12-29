@@ -20,12 +20,13 @@ use Stringable;
  * bridges read it from the registry.
  *
  * The isolation data is checked here, before anything is bound: the
- * schema name is not empty, has no NUL byte and fits PostgreSQL's 63-byte
+ * schema name is not empty, has no NUL byte, fits PostgreSQL's 63-byte
  * identifier limit (the server would cut a longer name, and two tenants
- * whose names share 63 bytes would share a schema); the cache prefix is
- * one or more of A-Z, a-z, 0-9, `_`, `.` and `-`. Whether two prefixes
- * overlap is not checked: with the separator `.`, `acme` and `acme.eu` share
- * keys.
+ * whose names share 63 bytes would share a schema) and is not `$user`,
+ * which a search_path reads as the schema named after the account; the
+ * cache prefix is one or more of A-Z, a-z, 0-9, `_`, `.` and `-`. Whether
+ * two prefixes overlap is not checked: with the separator `.`, `acme` and
+ * `acme.eu` share keys.
  *
  * Preconditions: the constructor throws InvalidTenantContextException
  * (9222, 9223) for isolation data that cannot isolate; metadata keys are
@@ -49,7 +50,8 @@ use Stringable;
  * assert($context->metaValue('plan') === 'enterprise');
  * ```
  *
- * References: ADR-003; SPEC-001 §7; PostgreSQL 16, §4.1.1 (identifiers).
+ * References: ADR-003; ADR-015; SPEC-001 §7; PostgreSQL 16, §4.1.1
+ * (identifiers) and §20.11.1 (search_path).
  *
  * @see https://www.postgresql.org/docs/16/sql-syntax-lexical.html#SQL-SYNTAX-IDENTIFIERS
  *
@@ -59,6 +61,9 @@ final readonly class TenantContext implements Stringable
 {
     /** PostgreSQL keeps NAMEDATALEN - 1 bytes of an identifier and cuts the rest. */
     public const int MAX_SCHEMA_NAME_BYTES = 63;
+
+    /** In a search_path PostgreSQL reads this name, quoted too, as the schema named after the account. */
+    private const string SCHEMA_OF_THE_ACCOUNT = '$user';
 
     private const string CACHE_PREFIX = '/\A[A-Za-z0-9_.-]+\z/';
 
@@ -85,6 +90,10 @@ final readonly class TenantContext implements Stringable
 
         if (strlen($schemaName) > self::MAX_SCHEMA_NAME_BYTES) {
             throw InvalidTenantContextException::schemaNameTooLong($id);
+        }
+
+        if ($schemaName === self::SCHEMA_OF_THE_ACCOUNT) {
+            throw InvalidTenantContextException::schemaNameOfTheAccount($id);
         }
 
         if (preg_match(self::CACHE_PREFIX, $cachePrefix) !== 1) {

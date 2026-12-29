@@ -105,6 +105,7 @@ final class ExceptionsTest extends TestCase
             [InvalidTenantContextException::schemaNameEmpty(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' must not be empty.'],
             [InvalidTenantContextException::schemaNameWithNulByte(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' must not contain a NUL byte.'],
             [InvalidTenantContextException::schemaNameTooLong(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' is longer than the 63 bytes PostgreSQL keeps of an identifier.'],
+            [InvalidTenantContextException::schemaNameOfTheAccount(Tenants::id()), TenancyCode::InvalidSchemaName, 'The schema name of tenant ' . self::ACME . ' must not be "$user", which PostgreSQL reads as the schema named after the account.'],
             [InvalidTenantContextException::invalidCachePrefix(Tenants::id()), TenancyCode::InvalidCachePrefix, 'The cache prefix of tenant ' . self::ACME . ' must be one or more of A-Z, a-z, 0-9, _, . and -.'],
         ] as [$error, $code, $message]) {
             self::assertFailure($error, $code, Validation::class, "[TN_{$code->value}] {$message}");

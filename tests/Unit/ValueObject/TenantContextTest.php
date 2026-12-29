@@ -98,6 +98,7 @@ final class TenantContextTest extends TestCase
         yield 'NUL byte' => ["tenant\0acme", 'must not contain a NUL byte'];
         yield '64 bytes, cut by PostgreSQL' => [str_repeat('a', 64), 'is longer than the 63 bytes PostgreSQL keeps of an identifier'];
         yield '63 characters, 64 bytes' => [str_repeat('a', 62) . 'é', 'is longer than the 63 bytes PostgreSQL keeps of an identifier'];
+        yield 'the schema of the account' => ['$user', 'must not be "$user", which PostgreSQL reads as the schema named after the account'];
     }
 
     #[Test]

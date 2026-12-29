@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.2.0
+Accepted — V4.2.0; amended by ADR-014 (transaction-mode poolers)
 
 ## Date
 
