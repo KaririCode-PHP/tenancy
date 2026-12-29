@@ -11,6 +11,7 @@ use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\Core\Registry\ProcessContextStorage;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Tests\Support\RecordingHook;
+use KaririCode\Tenancy\Tests\Support\RecordingStorage;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\CurrentTenant;
 use KaririCode\Tenancy\ValueObject\TenantContext;
@@ -62,6 +63,23 @@ final class TenantRegistryTest extends TestCase
         self::assertSame(Tenants::ACME, $registry->currentOrNull()?->id->value);
         self::assertTrue($registry->hasContext());
         self::assertSame(Tenants::ACME, $storage->find(CurrentTenant::class)?->context?->id->value);
+    }
+
+    #[Test]
+    public function withoutHooksTheNextTenantTakesThePlaceOfTheLastInOneWrite(): void
+    {
+        $storage = new RecordingStorage();
+        $registry = new TenantRegistry($storage);
+
+        $registry->set(Tenants::acme());
+        $registry->set(Tenants::globex());
+
+        self::assertSame(Tenants::GLOBEX, $registry->current()->id->value);
+        self::assertSame([Tenants::ACME, Tenants::GLOBEX], $storage->tenants);
+
+        $registry->clear();
+
+        self::assertNull($registry->currentOrNull());
     }
 
     #[Test]

@@ -18,6 +18,7 @@ use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Exception\TenancyException;
 use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\Exception\TenantResolutionException;
+use KaririCode\Tenancy\Tests\Support\ExtendedNullLogger;
 use KaririCode\Tenancy\Tests\Support\MapIdentifierMapper;
 use KaririCode\Tenancy\Tests\Support\MapLoader;
 use KaririCode\Tenancy\Tests\Support\RecordingHook;
@@ -58,6 +59,17 @@ final class ResolveTenantTest extends TestCase
 
         self::assertSame(['Tenant bound'], $logger->messages(LogLevel::INFO));
         self::assertSame(['tenant_id' => Tenants::ACME, 'tenant_name' => 'Acme', 'strategy' => 'header'], $logger->entries[0]['context']);
+    }
+
+    #[Test]
+    public function aLoggerThatExtendsNullLoggerGetsTheEntries(): void
+    {
+        $logger = new ExtendedNullLogger();
+        $resolveTenant = new ResolveTenant(new ChainTenantResolver([new HeaderTenantResolver()], $logger), $this->registry, new MapLoader(Tenants::acme()), logger: $logger);
+
+        $resolveTenant->bootstrap(self::withHeader(Tenants::ACME));
+
+        self::assertSame(['A resolver identified the tenant', 'Tenant bound'], $logger->messages);
     }
 
     #[Test]

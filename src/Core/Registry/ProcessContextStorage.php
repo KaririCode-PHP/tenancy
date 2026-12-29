@@ -80,7 +80,8 @@ final class ProcessContextStorage implements ContextStorage
     {
         $value = $this->slots[$type] ?? null;
 
-        return $value instanceof $type ? $value : null;
+        // is_a() compares the names first; instanceof with a name would look the class up on every read.
+        return $value !== null && is_a($value, $type) ? $value : null;
     }
 
     #[\Override]

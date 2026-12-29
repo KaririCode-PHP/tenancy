@@ -52,6 +52,10 @@ final readonly class TenantId implements Stringable
     /** @throws TenantResolutionException 9200 when $value is not a canonical UUID */
     public static function fromString(string $value): self
     {
+        if (preg_match(self::CANONICAL_UUID, $value) === 1) {
+            return new self($value);
+        }
+
         $normalized = strtolower(trim($value));
 
         return preg_match(self::CANONICAL_UUID, $normalized) === 1

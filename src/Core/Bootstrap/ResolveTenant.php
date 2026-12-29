@@ -83,13 +83,18 @@ use Psr\Log\NullLogger;
  */
 final readonly class ResolveTenant
 {
+    /** Whether somebody reads the log; the entry of each request is not built for nobody. */
+    private bool $isLogged;
+
     public function __construct(
         private TenantResolver $resolver,
         private TenantRegistry $registry,
         private TenantLoader $loader,
         private ?TenantIdentifierMapper $identifierMapper = null,
         private LoggerInterface $logger = new NullLogger(),
-    ) {}
+    ) {
+        $this->isLogged = $logger::class !== NullLogger::class;
+    }
 
     /**
      * @throws TenantResolutionException 9200, 9201
@@ -114,7 +119,10 @@ final readonly class ResolveTenant
         }
 
         $this->registry->set($context);
-        $this->logger->info('Tenant bound', ['tenant_id' => $id->value, 'tenant_name' => $context->name, 'strategy' => $result->strategy->value]);
+
+        if ($this->isLogged) {
+            $this->logger->info('Tenant bound', ['tenant_id' => $id->value, 'tenant_name' => $context->name, 'strategy' => $result->strategy->value]);
+        }
 
         return $context;
     }

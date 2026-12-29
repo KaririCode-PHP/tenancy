@@ -57,6 +57,9 @@ use Psr\Log\NullLogger;
  */
 final readonly class ChainTenantResolver implements TenantResolver
 {
+    /** Whether somebody reads the log; the entry of each request is not built for nobody. */
+    private bool $isLogged;
+
     /**
      * @param list<TenantResolver> $resolvers in priority order
      *
@@ -69,6 +72,8 @@ final readonly class ChainTenantResolver implements TenantResolver
         if ($resolvers === []) {
             throw ConfigurationException::resolverChainEmpty();
         }
+
+        $this->isLogged = $logger::class !== NullLogger::class;
     }
 
     #[\Override]
@@ -81,7 +86,9 @@ final readonly class ChainTenantResolver implements TenantResolver
             $result = $resolver->resolve($request);
 
             if ($result->resolved) {
-                $this->logger->debug('A resolver identified the tenant', ['resolver' => $resolver->name(), 'trace' => $result->trace]);
+                if ($this->isLogged) {
+                    $this->logger->debug('A resolver identified the tenant', ['resolver' => $resolver->name(), 'trace' => $result->trace]);
+                }
 
                 return $result;
             }

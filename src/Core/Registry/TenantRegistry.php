@@ -87,6 +87,13 @@ final class TenantRegistry
      */
     public function set(TenantContext $context): void
     {
+        // Without hooks nothing reacts to the release: the new binding takes the place of the old one.
+        if ($this->hooks === []) {
+            $this->context->store(CurrentTenant::class, new CurrentTenant($context));
+
+            return;
+        }
+
         $this->clear();
         $this->context->store(CurrentTenant::class, new CurrentTenant($context));
         $this->activated = $context;
@@ -155,7 +162,7 @@ final class TenantRegistry
     /** @throws TenantLifecycleException 9210 when no tenant is bound */
     public function current(): TenantContext
     {
-        return $this->currentOrNull() ?? throw TenantLifecycleException::noTenantBound();
+        return $this->context->find(CurrentTenant::class)->context ?? throw TenantLifecycleException::noTenantBound();
     }
 
     public function currentOrNull(): ?TenantContext
