@@ -116,6 +116,26 @@ final class TenantMiddlewareTest extends TestCase
         self::assertProblem($middleware->process(self::request(Tenants::ACME), new RecordingHandler()), 500, 'Internal Server Error', 'The request could not be processed.', 'TN_9231');
     }
 
+    /** The loader builds the context, so a schema name that the context refuses fails inside the request. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aContextThatTheLoaderCannotBuildIsAnsweredWith500(): void
+    {
+        $loader = new class implements TenantLoader {
+            public function find(TenantId $id): TenantContext
+            {
+                return TenantContext::forTenant($id, 'Acme', schemaName: '$user');
+            }
+        };
+        $handler = new RecordingHandler();
+        $middleware = new TenantMiddleware(new ResolveTenant(new HeaderTenantResolver(), $this->registry, $loader), new HttpFactory(), $this->logger);
+
+        self::assertProblem($middleware->process(self::request(Tenants::ACME), $handler), 500, 'Internal Server Error', 'The request could not be processed.', 'TN_9222');
+        self::assertSame(0, $handler->calls);
+        self::assertSame(['Tenant request rejected'], $this->logger->messages(LogLevel::ERROR));
+        self::assertNull($this->registry->currentOrNull());
+    }
+
     /** OWASP ASVS 5.0 V16.5.1, CWE-209: details go to the log, never to the client. */
     #[Test]
     #[Group('fail-closed')]

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.0.0; amended 2026-09-29 (4.0.1) and 2026-12-06 (4.2.0)
+Accepted — V4.0.0; amended 2026-09-29 (4.0.1), 2026-12-06 (4.2.0) and 2026-12-28 (5.3.0)
 
 ## Date
 
@@ -81,11 +81,11 @@ still releases it and its hooks.
 ### Amendment 2026-12-28: the published runtime replaces the stand-ins
 
 kariricode/runtime is on Packagist, so it is a development dependency
-(`^5.0 || ^6.0`) and the stand-ins are gone, as the amendment above
+(`^6.3`) and the stand-ins are gone, as the amendment above
 planned and as Specification 4.9.0 (E-096) asks: no test copies a type
 that another KaririCode package publishes. The suites, PHPStan, Psalm and
 Infection read the released `Sandboxable`, `SandboxSnapshot` and
-`RequestSandbox`; CI resolves 5.0 in its job with the lowest
+`RequestSandbox`; CI resolves 6.3.0 in its job with the lowest
 dependencies. The package stays optional for applications.
 
 ## Consequences

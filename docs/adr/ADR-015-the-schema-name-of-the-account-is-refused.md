@@ -31,22 +31,27 @@ the account has no such schema.
 
 `TenantContext` refuses the schema name `$user` with
 `InvalidTenantContextException::schemaNameOfTheAccount()` (9222), before
-anything is bound. The comparison is exact, because PostgreSQL gives this
-meaning to that spelling only: `$USER` and `tenant_$user` are ordinary names.
+anything is bound. The comparison is exact: `DatabaseScope` quotes the name, and
+PostgreSQL does not change the case of a quoted name, so `$USER` and
+`tenant_$user` are ordinary names.
 
 Specification §32.3 lets no release within a major version refuse what an
 earlier one accepted, and it knows no exception for security. This is an
 exception that the package makes itself. The CHANGELOG and the README name it.
 
-`pg_temp`, which PostgreSQL reads as the temporary schema of the session, is
-not refused. What a tenant stores there ends with the session and is not the
-data of another schema.
+Names that begin with `pg_` are not refused. PostgreSQL keeps them for itself and
+creates no schema with such a name, so no tenant can have one of its own. A
+context that gives one all the same does not isolate its tenant: `pg_temp`, for
+example, is the temporary schema of the session, which all tenants on the same
+connection share. This limit is older than 5.3.0. The README and SPEC-001 §11
+(L-10) name it, and a later major version can refuse these names.
 
 ## Consequences
 
 ### Positive
 
-- The schema name of a tenant is always the schema that PostgreSQL uses.
+- A tenant works in the schema of the account only when its context names that
+  schema.
 - This package and kariricode/database refuse the same name.
 
 ### Negative

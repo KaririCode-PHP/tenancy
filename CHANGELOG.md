@@ -8,6 +8,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [5.3.0] - 2026-12-28
 
+`composer update kariricode/tenancy` alone can leave 5.2.2 in place and report
+no error. This version needs `kariricode/exception` 3.0, and a requirement of
+2.x holds it back, in your own `composer.json` or in another package, such as
+`kariricode/runtime` and `kariricode/http` before 6.3.0. Update them together:
+`composer update "kariricode/*"`.
+
+An application on `kariricode/framework` needs version 6.6.0 of it or later: up to
+6.5.0 it needs 2.x too. An application that stays at 5.2.2 for now, and runs the
+isolation statement of `SchemaSearchPath` in its transactions, has to write
+`SET LOCAL` in place of the `SET` of that statement (see *Security*).
+
 ### Security
 
 - `DatabaseScope::isolationSql()`, its `apply()` and
@@ -15,7 +26,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `SchemaSearchPath`, the default strategy. From 4.2.0 to 5.2.2 they gave a
   session-level `SET search_path`, so a connection kept the tenant's schema
   after the transaction, where another request could use it (ADR-014).
-  `DatabaseConnectionHook` and `searchPathSql()` are unchanged.
+  `DatabaseConnectionHook` and `searchPathSql()` are unchanged. This is an
+  exception to the [compatibility promise](README.md#compatibility), for security.
   **What to change:** `SET LOCAL` has no effect outside a transaction. An
   application that runs this statement outside a transaction must run it first
   inside each transaction, or use `DatabaseConnectionHook`. When you deploy
@@ -26,15 +38,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
   with this name had no schema of its own. This is an exception to the
   [compatibility promise](README.md#compatibility), for security
   ([ADR-015](docs/adr/ADR-015-the-schema-name-of-the-account-is-refused.md)).
-  A tenant that uses the schema of the account on purpose needs the name of
-  that schema instead.
+  **What to change:** before you update, look for this name in your store of
+  tenants. A tenant that uses the schema of the account on purpose needs the
+  name of that schema. With `$user`, each of its requests is answered with 500
+  from this version on. The refusal has a named constructor of its own,
+  `InvalidTenantContextException::schemaNameOfTheAccount()`.
 
 ### Fixed
 
 - `SubdomainTenantResolver` gives no tenant for an IP address with a trailing
   dot (`https://10.0.0.7./` gave `10`) or for a host whose first label is
   empty (it gave an empty identifier). The next resolver of the chain runs, or
-  the request is refused with 9201.
+  the request is refused with 9201. This is an exception to the
+  [compatibility promise](README.md#compatibility), to correct a wrong result
+  ([ADR-002](docs/adr/ADR-002-tenant-resolution-as-a-chain.md)).
 
 ### Changed
 
@@ -44,12 +61,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
-- With a persistent worker, this version needs `kariricode/runtime` 6.3 or later:
-  its earlier versions need Exception 2.x.
+- `kariricode/runtime` stays optional. With it, this version needs 6.3 or later:
+  the earlier versions need Exception 2.x.
 - Resolving and binding a tenant runs fewer instructions than in 5.2.2;
   [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md) has the counts.
-  Without a logger no log entry is built, and without hooks the registry writes
-  the tenant once.
+  Without a logger, a request whose tenant is found builds no log entry. Without
+  hooks, `set()` writes the next tenant over the last one: a `ContextStorage` of
+  your own no longer gets an empty `CurrentTenant` before it.
 - The suites and the analysers read kariricode/runtime from its published
   releases (`^6.3` in `require-dev`) instead of copies of three of its types
   (Specification 4.9.0, E-096; ADR-001). No runtime change.
@@ -63,12 +81,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
-- The README, `SECURITY.md` and the docblocks name four limits that are not
+- The README, `SECURITY.md`, SPEC-001 and the docblocks name limits that are not
   new: end every transaction before a tenant is bound or released, because a
   later rollback undoes the statement of `DatabaseConnectionHook`; do not use the hook on
-  a connection that splits reads and writes; custom cache prefixes can overlap;
-  a PSR-16 cache or PSR-3 logger must keep the parameter names of its
-  interface.
+  a connection that splits reads and writes; give no tenant a schema name that
+  begins with `pg_`; recycle the worker when a `ContextStorage` of your own
+  fails; custom cache prefixes can overlap; a PSR-16 cache or PSR-3 logger must
+  keep the parameter names of its interface.
 - `ResolutionStrategy::defaultChain()` says that it is not the default of the
   `resolvers` option; it still returns the four strategies.
 - The README opens with what the library is for, its use cases and its

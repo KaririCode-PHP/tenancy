@@ -68,8 +68,8 @@ statuses, options, classes and types, never request values (ADR-008).
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |
 | 9220 | `UnsupportedSubjectException::forScope()` | Validation | — | a scope got a subject of the wrong type |
 | 9221 | `InvalidCacheKeyException::illegalKey()` | Validation (PSR-16) | — | a `setMultiple()` key is neither a string nor an integer |
-| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()`, `::schemaNameOfTheAccount()` | Validation | — | empty, with a NUL byte, longer than 63 bytes, or `$user` |
-| 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | — | outside A-Z, a-z, 0-9, `_`, `.`, `-` |
+| 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()`, `::schemaNameOfTheAccount()` | Validation | 500 | the schema name is empty, has a NUL byte, is longer than 63 bytes, or is `$user`; the loader builds the context inside the request |
+| 9223 | `InvalidTenantContextException::invalidCachePrefix()` | Validation | 500 | the cache prefix is outside A-Z, a-z, 0-9, `_`, `.`, `-` |
 | 9231 | `TenantLoaderException::contextMismatch()` | Runtime | 500 | the loader returned another tenant's context |
 | 9240 | `ConfigurationException::optionUnknown()`, `::strategyUnknown()`, `::resolversNotAList()`, `::optionNotAString()`, `::optionNotAnInteger()`, `::hooksNotAListOfIds()`, `::headerNameEmpty()`, `::jwtClaimEmpty()`, `::subdomainBasePartsBelowOne()`, `::pathSegmentBelowOne()`, `::pathSegmentBelowTwo()`, `::pathPrefixEmpty()`, `::resolverChainEmpty()`, `::rlsParameterMalformed()`, `::cacheSeparatorInvalid()` | Configuration | — | an option unknown, of the wrong type or out of range; the option is in `$option` |
 | 9241 | `ConfigurationException::bindingMissing()`, `::bindingOfAnotherType()` | Configuration | — | a container entry missing or of the wrong type; `$serviceId`, `$expectedType`, `$givenType` |
@@ -252,6 +252,8 @@ another tenant.
 | an unknown option, a wrong value, a missing hook | the boot fails, 9240 or 9241 (ADR-007) |
 | a tenant header sent twice, a malformed token | not resolved; the next resolver runs, or 9201 |
 | a parameter name that is not a custom parameter | refused, 9240; a schema name is always quoted (§9.1) |
+| a schema name or a cache prefix that cannot isolate | refused before anything is bound, 9222 or 9223 |
+| the ContextStorage fails while the next tenant is bound | no tenant stays bound, and the exception of the storage reaches the caller |
 | a tenant released with no transaction open, landlord code queries | the database session reset; no schema, no parameter (L-6) |
 | a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
@@ -292,6 +294,8 @@ The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 | L-7 | `DatabaseConnectionHook` acts on one session: on a connection that splits reads and writes, activation and release can reach different sessions | documented |
 | L-8 | custom cache prefixes can overlap: one that begins with another one followed by the separator shares keys with it; the default prefixes cannot | documented |
 | L-9 | a tenant left bound by an earlier request stays bound until the next one is bound, also when the resolution fails: release it after each request (ADR-001) | documented |
+| L-10 | `TenantContext` does not refuse schema names that begin with `pg_`, which PostgreSQL keeps for itself; `pg_temp` does not separate tenants that share a connection (ADR-015) | documented |
+| L-11 | when the ContextStorage fails while a tenant is released, the hooks are not deactivated: recycle the worker | documented |
 
 ## 12. Files
 
@@ -359,6 +363,8 @@ constructor on the exception). Their tests are kept.
 | Id | Severity | Defect | Test |
 |---|---|---|---|
 | S-01 | Critical | for `SchemaSearchPath`, `isolationSql()` and `OrmTenantBridge::isolationStatement()` gave a session-level `SET search_path`: the connection kept the tenant's schema after the transaction | `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction` |
+| S-02 | Medium | the schema name `$user` was accepted: a tenant with this name had no schema of its own (ADR-015) | `TenantContextTest::aSchemaNameThatCannotIsolateIsRefused` |
+| S-03 | Low | `SubdomainTenantResolver` gave `10` for the host `10.0.0.7.`, and an empty identifier for a host whose first label is empty (ADR-002) | `SubdomainTenantResolverTest::aHostWithoutASubdomainIsNotResolved` |
 
 ## 14. References
 

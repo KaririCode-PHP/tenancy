@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V5.3.0; amends ADR-010 (its advice for transaction-mode poolers) and ADR-003 (what `isolationSql()` returns)
+Accepted — V5.3.0; an exception to the compatibility promise (Specification §32.3), for security; amends ADR-010 (its advice for transaction-mode poolers) and ADR-003 (what `isolationSql()` returns)
 
 ## Date
 
@@ -42,6 +42,10 @@ Two kinds of statement, by how long they last:
   `isolationStatement()` run first in each transaction; the hook is not used.
 - `DatabaseConnectionHook` does not change: it sets the session and resets
   it on release.
+- This breaks a caller that runs the statement outside a transaction.
+  Specification §32.3 does not name the text of a returned statement, but the
+  promise is made to such a caller. So the package calls the change an exception
+  of its own, for security, and the CHANGELOG and the README name it.
 - `DatabaseScopeTest::theIsolationStatementEndsWithItsTransaction`, in the
   `fail-closed` group, holds the property for both strategies.
 

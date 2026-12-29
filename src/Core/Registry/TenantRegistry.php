@@ -89,7 +89,14 @@ final class TenantRegistry
     {
         // Without hooks nothing reacts to the release: the new binding takes the place of the old one.
         if ($this->hooks === []) {
-            $this->context->store(CurrentTenant::class, new CurrentTenant($context));
+            try {
+                $this->context->store(CurrentTenant::class, new CurrentTenant($context));
+            } catch (Throwable $failure) {
+                // The storage refused the new tenant: the one before it must not stay bound.
+                $this->unbind();
+
+                throw $failure;
+            }
 
             return;
         }

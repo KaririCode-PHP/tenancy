@@ -389,7 +389,9 @@ the condition.
 
 `TenantContext` refuses schema names that PostgreSQL would cut (over 63
 bytes), which could give two tenants one schema, and the name `$user`, which
-PostgreSQL reads as the schema of the account.
+PostgreSQL reads as the schema of the account. It does not refuse names that
+begin with `pg_`. PostgreSQL keeps them for itself: give none to a tenant,
+because `pg_temp`, for one, does not separate tenants that share a connection.
 
 ## Cache and log isolation
 
@@ -476,12 +478,13 @@ the bridges and `DatabaseConnectionHook`; it takes the container's
 kariricode/database `Connection` and `TenantIdentifierMapper` when it
 has them. SPEC-001 §7 is the full reference.
 
-kariricode/framework 6.1 boots `TenancyServiceProvider` without being told: the
+kariricode/framework boots `TenancyServiceProvider` without being told: the
 package declares it under `extra.kariricode.providers` of its
 composer.json, and `PackageManifest` reads it from the installed
 packages. An application that needs another configuration passes its own
 instance to `PackageManifest::providers()`, which takes the place of the
-declared one.
+declared one. Use version 6.6.0 of the framework or later: up to 6.5.0 it needs
+`kariricode/exception` 2.x and cannot be installed with this version of the package.
 
 ### From kariricode/configurator
 
@@ -523,7 +526,7 @@ Every exception implements `TenancyException`, carries a code from TN
 | 9210–9212 | `TenantLifecycleException` (no tenant bound, a hook failed) | Runtime | 500 |
 | 9220 | `UnsupportedSubjectException` | Validation | — |
 | 9221 | `InvalidCacheKeyException` (also PSR-16's `InvalidArgumentException`) | Validation | — |
-| 9222, 9223 | `InvalidTenantContextException` (schema name, cache prefix) | Validation | — |
+| 9222, 9223 | `InvalidTenantContextException` (schema name, cache prefix) | Validation | 500, when your loader builds the context |
 | 9231 | `TenantLoaderException` (another tenant's context) | Runtime | 500 |
 | 9240–9242 | `ConfigurationException` (option, binding, boot order) | Configuration | — |
 
@@ -548,7 +551,11 @@ This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASV
 
 The 44 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
-5.3.0 makes one exception, for security: `TenantContext` refuses the schema name `$user`, which 5.2.2 accepted ([ADR-015](docs/adr/ADR-015-the-schema-name-of-the-account-is-refused.md)).
+5.3.0 makes three exceptions, the first two for security and the last one to correct a wrong result:
+
+- The isolation statement for `SchemaSearchPath` ends with its transaction, so it has no effect outside one. Up to 5.2.2 it stayed on the connection ([ADR-014](docs/adr/ADR-014-the-isolation-statement-ends-with-its-transaction.md)).
+- `TenantContext` refuses the schema name `$user` ([ADR-015](docs/adr/ADR-015-the-schema-name-of-the-account-is-refused.md)).
+- `SubdomainTenantResolver` gives no tenant for an IP address with a trailing dot, or for a host whose first label is empty ([ADR-002](docs/adr/ADR-002-tenant-resolution-as-a-chain.md)).
 
 ## Development
 

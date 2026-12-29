@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.0.0; amended 2026-12-06 (4.2.0)
+Accepted — V4.0.0; amended 2026-12-06 (4.2.0) and 2026-12-28 (5.3.0, an exception to Specification §32.3)
 
 ## Date
 
@@ -55,6 +55,16 @@ because the sources differ in how easily a client can forge them.
 - Resolver constructors check their settings (an empty header or claim
   name, a base domain of no labels, a path index out of range) and throw
   `ConfigurationException` (9240).
+
+### Amendment 2026-12-28 (5.3.0)
+
+`SubdomainTenantResolver` gives no tenant for an IP address with a trailing
+dot, or for a host whose first label is empty. Up to 5.2.2 it gave `10` for
+`10.0.0.7.` and an empty identifier for `.example.com`, and neither names a
+tenant. The next resolver of the chain runs, or the request is refused with
+9201. Specification §32.3 lets no release within a major version refuse what an
+earlier one accepted. This is an exception that the package makes itself, to
+correct a wrong result. The CHANGELOG and the README name it.
 
 ## Consequences
 

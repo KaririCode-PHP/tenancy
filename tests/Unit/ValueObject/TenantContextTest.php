@@ -10,6 +10,7 @@ use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Tests\Support\Tenants;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -102,6 +103,7 @@ final class TenantContextTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('schemaNamesThatCannotIsolate')]
     public function aSchemaNameThatCannotIsolateIsRefused(string $schemaName, string $constraint): void
     {
@@ -125,6 +127,7 @@ final class TenantContextTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('cachePrefixesThatCannotIsolate')]
     public function aCachePrefixOutsideTheSafeAlphabetIsRefused(string $prefix): void
     {
