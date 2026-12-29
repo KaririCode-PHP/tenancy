@@ -253,7 +253,7 @@ another tenant.
 | a tenant header sent twice, a malformed token | not resolved; the next resolver runs, or 9201 |
 | a parameter name that is not a custom parameter | refused, 9240; a schema name is always quoted (§9.1) |
 | a schema name or a cache prefix that cannot isolate | refused before anything is bound, 9222 or 9223 |
-| the ContextStorage fails while the next tenant is bound | no tenant stays bound, and the exception of the storage reaches the caller |
+| the ContextStorage fails while the next tenant is bound | no tenant stays bound, unless the storage refuses the release as well (L-11); the exception of the storage reaches the caller |
 | a tenant released with no transaction open, landlord code queries | the database session reset; no schema, no parameter (L-6) |
 | a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
@@ -295,7 +295,7 @@ The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 | L-8 | custom cache prefixes can overlap: one that begins with another one followed by the separator shares keys with it; the default prefixes cannot | documented |
 | L-9 | a tenant left bound by an earlier request stays bound until the next one is bound, also when the resolution fails: release it after each request (ADR-001) | documented |
 | L-10 | `TenantContext` does not refuse schema names that begin with `pg_`, which PostgreSQL keeps for itself; `pg_temp` does not separate tenants that share a connection (ADR-015) | documented |
-| L-11 | when the ContextStorage fails while a tenant is released, the hooks are not deactivated: recycle the worker | documented |
+| L-11 | when the ContextStorage fails while a tenant is released, that tenant can stay bound and the hooks are not deactivated: recycle the worker | documented |
 
 ## 12. Files
 
