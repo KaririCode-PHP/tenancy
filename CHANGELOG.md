@@ -11,6 +11,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The development requirement on `kariricode/http` accepts 7.0 beside 6.x. The
   middleware uses only PSR-7, PSR-15 and PSR-17, so nothing that 7.0 changes reaches it.
 
+## [5.3.1] - 2027-01-02
+
+### Fixed
+
+- `TenantRegistry::run()` binds the outer tenant again when a hook refuses the
+  inner one and the hooks before it were deactivated without a failure. Before,
+  the worker stayed without a tenant, so what ran after a caught exception read
+  nothing. When a release or a rollback fails, nothing is bound, as before (9211
+  or 9212): recycle the worker.
+
 ## [5.3.0] - 2026-12-29
 
 `composer update kariricode/tenancy` alone can leave 5.2.2 in place and report

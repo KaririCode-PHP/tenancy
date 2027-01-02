@@ -324,7 +324,8 @@ are deactivated in reverse and nothing is bound (9211). Release runs
 every hook in reverse even when some fail, and nothing stays bound
 (9212: recycle the worker). Jobs and commands bind a tenant for their
 work with `run()`, which restores the previous binding afterwards, also
-when the work throws:
+when the work throws, and when a hook refuses the new tenant (9211). If a
+release or a rollback fails, nothing stays bound: recycle the worker.
 
 ```php
 // illustrative — $registry is the registry of the setup above
@@ -579,7 +580,7 @@ composer perf-cachegrind  # the request lane's instructions, with OPcache and wi
 
 - [SPEC-001: kariricode/tenancy](docs/spec/SPEC-001-tenancy.md)
 - [Architecture decision records](docs/adr) (15)
-- [QD-V4110-COMPLIANCE: kariricode/tenancy 5.3.0](docs/quality/QD-V4110-COMPLIANCE.md)
+- [QD-V4110-COMPLIANCE: kariricode/tenancy 5.3.1](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
