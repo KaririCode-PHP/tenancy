@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.3.1] - 2027-01-02
+
 ### Fixed
 
 - `TenantRegistry::run()` binds the outer tenant again when a hook refuses the
