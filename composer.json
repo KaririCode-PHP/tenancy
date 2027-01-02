@@ -42,7 +42,7 @@
     "require-dev": {
         "kariricode/configurator": "^7.1",
         "kariricode/database": "^5.0",
-        "kariricode/http": "^6.3",
+        "kariricode/http": "^6.3 || ^7.0",
         "kariricode/runtime": "^6.3"
     },
     "suggest": {
