@@ -580,7 +580,7 @@ composer perf-cachegrind  # the request lane's instructions, with OPcache and wi
 
 - [SPEC-001: kariricode/tenancy](docs/spec/SPEC-001-tenancy.md)
 - [Architecture decision records](docs/adr) (15)
-- [QD-V4110-COMPLIANCE: kariricode/tenancy 5.3.0](docs/quality/QD-V4110-COMPLIANCE.md)
+- [QD-V4110-COMPLIANCE: kariricode/tenancy 5.3.1](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/tenancy](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/tenancy 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

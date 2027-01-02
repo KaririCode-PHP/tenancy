@@ -1,8 +1,8 @@
-# SPEC-001: kariricode/tenancy 5.3.0
+# SPEC-001: kariricode/tenancy 5.3.1
 
 - **Status:** Stable
-- **Version:** 5.3.0
-- **Date:** 2026-12-28 (4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
+- **Version:** 5.3.1
+- **Date:** 2027-01-02 (5.3.0: 2026-12-28; 4.2.0: 2026-12-06; 4.0.1: 2026-09-29; 4.0.0: 2026-03-08)
 - **Standards:** KaririCode Specification 4.11.0; ARFA 1.3 level 1; OWASP ASVS 5.0 level 2 target
 - **Error codes:** TN 9200–9299 (kariricode/exception CODE-BLOCKS.md)
 
