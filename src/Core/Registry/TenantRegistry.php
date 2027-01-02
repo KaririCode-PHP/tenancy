@@ -7,6 +7,7 @@ namespace KaririCode\Tenancy\Core\Registry;
 use Closure;
 use KaririCode\Contract\Context\ContextStorage;
 use KaririCode\Tenancy\Contract\TenantLifecycleHook;
+use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\ValueObject\CurrentTenant;
 use KaririCode\Tenancy\ValueObject\TenantContext;
@@ -140,9 +141,10 @@ final class TenantRegistry
 
     /**
      * Binds $context while $work runs, then binds again the tenant that
-     * was bound before, or none, also when $work throws. A failure of the
-     * hooks when the binding is restored (9212) takes the place of an
-     * exception $work threw.
+     * was bound before, or none, also when $work throws, and when a hook
+     * refuses $context (9211) and the others undo that without a failure.
+     * A failure of the hooks when the binding is restored takes the place
+     * of the first one.
      *
      * @template T
      *
@@ -155,7 +157,16 @@ final class TenantRegistry
     public function run(TenantContext $context, Closure $work): mixed
     {
         $previous = $this->currentOrNull();
-        $this->set($context);
+        try {
+            $this->set($context);
+        } catch (TenantLifecycleException $error) {
+            // After a failed release or rollback, what the hooks hold is not known
+            if ($previous !== null && $error->errorCode === TenancyCode::HookActivationFailed && count($error->failures) === 1) {
+                $this->set($previous);
+            }
+
+            throw $error;
+        }
 
         try {
             return $work($context);

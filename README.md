@@ -324,7 +324,8 @@ are deactivated in reverse and nothing is bound (9211). Release runs
 every hook in reverse even when some fail, and nothing stays bound
 (9212: recycle the worker). Jobs and commands bind a tenant for their
 work with `run()`, which restores the previous binding afterwards, also
-when the work throws:
+when the work throws, and when a hook refuses the new tenant (9211). If a
+release or a rollback fails, nothing stays bound: recycle the worker.
 
 ```php
 // illustrative — $registry is the registry of the setup above
