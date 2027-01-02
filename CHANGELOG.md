@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.4.0] - 2027-01-02
+
 ### Security
 
 - `DatabaseConnectionHook` refuses a release that a rollback can undo. When a
