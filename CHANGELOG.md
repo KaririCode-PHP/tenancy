@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Tests
+
+- The development requirement on `kariricode/http` accepts 7.0 beside 6.x. The
+  middleware uses only PSR-7, PSR-15 and PSR-17, so nothing that 7.0 changes reaches it.
+
+## [5.4.0] - 2027-01-02
+
 ### Security
 
 - `DatabaseConnectionHook` refuses a release that a rollback can undo. When a
@@ -25,11 +32,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
   storage, so they kept it.
 - The PSR-16 cache and the PSR-3 logger are called by position. One whose
   parameters have names of its own, which PHP allows, got an `Error`.
-
-### Tests
-
-- The development requirement on `kariricode/http` accepts 7.0 beside 6.x. The
-  middleware uses only PSR-7, PSR-15 and PSR-17, so nothing that 7.0 changes reaches it.
 
 ## [5.3.1] - 2027-01-02
 
