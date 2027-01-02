@@ -49,7 +49,7 @@ final class ArfaConformanceTest extends TestCase
 
     /** The concrete exceptions of the package, each built by named constructors only. */
     private const array EXCEPTIONS = [
-        'ConfigurationException', 'InvalidCacheKeyException', 'InvalidTenantContextException', 'TenantLifecycleException', 'TenantLoaderException',
+        'ConfigurationException', 'InvalidCacheKeyException', 'InvalidTenantContextException', 'TenantHeldByTransactionException', 'TenantLifecycleException', 'TenantLoaderException',
         'TenantNotActiveException', 'TenantNotFoundException', 'TenantResolutionException', 'UnsupportedSubjectException',
     ];
 
@@ -409,7 +409,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(15, $codes);
+        self::assertCount(16, $codes);
         self::assertSame('TN', TenancyCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [TenancyCode::block()->first, TenancyCode::block()->last]);
     }

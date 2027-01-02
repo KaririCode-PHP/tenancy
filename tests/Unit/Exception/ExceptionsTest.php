@@ -19,6 +19,7 @@ use KaririCode\Tenancy\Exception\InvalidCacheKeyException;
 use KaririCode\Tenancy\Exception\InvalidTenantContextException;
 use KaririCode\Tenancy\Exception\TenancyCode;
 use KaririCode\Tenancy\Exception\TenancyException;
+use KaririCode\Tenancy\Exception\TenantHeldByTransactionException;
 use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\Exception\TenantLoaderException;
 use KaririCode\Tenancy\Exception\TenantNotActiveException;
@@ -88,6 +89,15 @@ final class ExceptionsTest extends TestCase
         self::assertSame($second, $deactivation->getPrevious());
         self::assertSame([], TenantLifecycleException::noTenantBound()->failures);
         self::assertSame([Tenants::ACME, Tenants::ACME, null], [$activation->tenantId?->value, $deactivation->tenantId?->value, TenantLifecycleException::noTenantBound()->tenantId]);
+    }
+
+    #[Test]
+    public function aTenantHeldByATransactionIsARuntimeFailure(): void
+    {
+        $failure = TenantHeldByTransactionException::onRelease(Tenants::id());
+
+        self::assertFailure($failure, TenancyCode::TenantHeldByTransaction, Runtime::class, '[TN_9213] Tenant ' . self::ACME . ' was released inside a transaction that began after it was bound: a rollback gives the tenant back to the session. End the transaction first.');
+        self::assertSame(Tenants::ACME, $failure->tenantId->value);
     }
 
     #[Test]

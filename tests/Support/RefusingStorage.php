@@ -15,8 +15,11 @@ use RuntimeException;
 
 final class RefusingStorage implements ContextStorage
 {
-    /** The id of the tenant whose binding fails, or null for none; a release never fails. */
+    /** The id of the tenant whose binding fails, or null for none. */
     public ?string $refused = null;
+
+    /** Whether the release of a tenant fails. */
+    public bool $releaseFails = false;
 
     private readonly ProcessContextStorage $storage;
 
@@ -28,6 +31,10 @@ final class RefusingStorage implements ContextStorage
     public function store(string $type, object $value): void
     {
         if ($this->refused !== null && $value instanceof CurrentTenant && $value->context?->id->value === $this->refused) {
+            throw new RuntimeException('the storage failed');
+        }
+
+        if ($this->releaseFails && $value instanceof CurrentTenant && $value->context === null) {
             throw new RuntimeException('the storage failed');
         }
 

@@ -197,8 +197,9 @@ final class TenantRegistry
 
     private function unbind(): void
     {
-        $this->activated = null;
+        // The write comes first: when the storage fails, the next set() or clear() still deactivates the hooks.
         $this->context->store(CurrentTenant::class, new CurrentTenant());
+        $this->activated = null;
     }
 
     /**

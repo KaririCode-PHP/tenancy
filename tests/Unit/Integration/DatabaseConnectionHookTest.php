@@ -10,8 +10,12 @@ use KaririCode\Tenancy\Integration\DatabaseConnectionHook;
 use KaririCode\Tenancy\Core\Registry\TenantRegistry;
 use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+use KaririCode\Tenancy\Exception\TenancyCode;
+use KaririCode\Tenancy\Exception\TenantHeldByTransactionException;
+use KaririCode\Tenancy\Exception\TenantLifecycleException;
 use KaririCode\Tenancy\Tests\Support\RecordingLogger;
 use KaririCode\Tenancy\Tests\Support\Tenants;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +27,11 @@ final class DatabaseConnectionHookTest extends TestCase
     private array $statements = [];
 
     private RecordingLogger $logger;
+
+    /** The nesting level of the session, and what its transaction-local parameter holds. */
+    private int $level = 0;
+
+    private ?string $marked = null;
 
     protected function setUp(): void
     {
@@ -100,18 +109,124 @@ final class DatabaseConnectionHookTest extends TestCase
         );
     }
 
+    // ── Open transactions ────────────────────────────────────────────────
+
+    /**
+     * What ends with the transaction of the activation cannot bring the tenant
+     * back: a rollback restores a session without one.
+     */
+    #[Test]
+    #[DataProvider('strategiesOfTheSession')]
+    public function workInsideATransactionThatWasOpenWithoutATenantIsAllowed(DatabaseScope $scope): void
+    {
+        $registry = new TenantRegistry(hooks: [$this->hook($scope)]);
+
+        foreach ([1, 2] as $level) {
+            $this->level = $level;
+            self::assertSame('done', $registry->run(Tenants::acme(), static fn(): string => 'done'));
+        }
+
+        self::assertFalse($registry->hasContext());
+    }
+
+    /** @return iterable<string, array{DatabaseScope}> */
+    public static function strategiesOfTheSession(): iterable
+    {
+        yield 'schema' => [new DatabaseScope()];
+        yield 'row-level security' => [new DatabaseScope(DatabaseIsolationStrategy::RlsParameter, 'my_app.tenant')];
+    }
+
+    /** @return iterable<string, array{DatabaseScope, int, int, bool}> scope, level at the activation and at the release, and whether the first transaction ended */
+    public static function transactionsThatCanBringTheTenantBack(): iterable
+    {
+        foreach (self::strategiesOfTheSession() as $name => [$scope]) {
+            yield "{$name}: opened after the activation" => [$scope, 0, 1, false];
+            yield "{$name}: a savepoint after the activation" => [$scope, 1, 2, false];
+            yield "{$name}: another transaction of the same level" => [$scope, 1, 1, true];
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('transactionsThatCanBringTheTenantBack')]
+    public function aReleaseThatARollbackCanUndoResetsTheSessionAndAsksForANewWorker(DatabaseScope $scope, int $activated, int $released, bool $ended): void
+    {
+        $registry = new TenantRegistry(hooks: [$this->hook($scope)]);
+        $this->level = $activated;
+        $registry->set(Tenants::acme());
+        $this->marked = $ended ? null : $this->marked;
+        $this->level = $released;
+        $this->statements = [];
+
+        try {
+            $registry->clear();
+            self::fail('the release was accepted');
+        } catch (TenantLifecycleException $refused) {
+            self::assertSame(TenancyCode::HookDeactivationFailed, $refused->errorCode);
+            $cause = $refused->failures[0];
+            self::assertInstanceOf(TenantHeldByTransactionException::class, $cause);
+            self::assertSame(Tenants::ACME, $cause->tenantId->value);
+        }
+
+        self::assertCount(1, $this->statements, 'the session is reset all the same');
+        self::assertFalse($registry->hasContext());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function theNextTenantIsNotBoundWhileARollbackCanBringTheOneBeforeBack(): void
+    {
+        $registry = new TenantRegistry(hooks: [$this->hook(new DatabaseScope())]);
+        $registry->set(Tenants::acme());
+        $this->level = 1;
+
+        try {
+            $registry->run(Tenants::globex(), static fn() => self::fail('the work ran'));
+        } catch (TenantLifecycleException $refused) {
+            self::assertSame(TenancyCode::HookDeactivationFailed, $refused->errorCode);
+        }
+
+        self::assertFalse($registry->hasContext());
+        self::assertNotContains(['SET search_path TO "tenant_globex"', []], $this->statements);
+    }
+
+    #[Test]
+    public function queryConditionsDoNotAskForTheTransaction(): void
+    {
+        $this->level = 1;
+        $registry = new TenantRegistry(hooks: [$this->hook(new DatabaseScope(DatabaseIsolationStrategy::QueryCondition))]);
+
+        $registry->set(Tenants::acme());
+        $registry->clear();
+
+        self::assertSame([], $this->statements);
+        self::assertNull($this->marked);
+    }
+
     private function hook(DatabaseScope $scope): DatabaseConnectionHook
     {
         $connection = $this->createMock(Connection::class);
+        $connection->method('transactionNestingLevel')->willReturnCallback(fn(): int => $this->level);
         $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $params = []): int {
             $this->statements[] = [$sql, array_values($params)];
 
             return 0;
         });
         $connection->method('executeQuery')->willReturnCallback(function (string $sql, array $params = []): Result {
-            $this->statements[] = [$sql, array_values($params)];
+            $result = self::createStub(Result::class);
 
-            return self::createStub(Result::class);
+            if ($sql === 'SELECT set_config(?, ?, true)') {
+                self::assertSame('kariricode_tenancy.activation_level', $params[0]);
+                self::assertIsString($params[1]);
+                $this->marked = $params[1];
+            } elseif ($sql === 'SELECT current_setting(?, true)') {
+                self::assertSame(['kariricode_tenancy.activation_level'], $params);
+                $result->method('fetchOne')->willReturn($this->marked);
+            } else {
+                $this->statements[] = [$sql, array_values($params)];
+            }
+
+            return $result;
         });
 
         return new DatabaseConnectionHook($connection, $scope, $this->logger);

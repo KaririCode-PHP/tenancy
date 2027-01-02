@@ -76,6 +76,7 @@ final class LogTenantBridge extends AbstractLogger
     {
         $tenant = $this->registry->currentOrNull();
 
-        $this->inner->log(level: $level, message: $message, context: $tenant === null ? $context : $this->scope->enrich($context, $tenant));
+        // By position: PSR-3 fixes the order of the parameters, and a logger may name them in its own way
+        $this->inner->log(...[$level, $message, $tenant === null ? $context : $this->scope->enrich($context, $tenant)]);
     }
 }

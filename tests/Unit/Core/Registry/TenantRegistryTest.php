@@ -335,6 +335,30 @@ final class TenantRegistryTest extends TestCase
         self::assertNull($registry->currentOrNull());
     }
 
+    /** The hooks hold the tenant until a release reaches the storage, so the next one still deactivates them. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aStorageThatFailsOnReleaseDoesNotLoseTheTenantOfTheHooks(): void
+    {
+        $storage = new RefusingStorage();
+        $registry = new TenantRegistry($storage, [new RecordingHook('db', $this->journal)]);
+        $registry->set(Tenants::acme());
+        $storage->releaseFails = true;
+
+        try {
+            $registry->clear();
+            self::fail('no exception');
+        } catch (RuntimeException $failure) {
+            self::assertSame('the storage failed', $failure->getMessage());
+        }
+
+        $storage->releaseFails = false;
+        $registry->clear();
+
+        self::assertNull($registry->currentOrNull());
+        self::assertSame(['db+Acme', 'db-Acme'], $this->journal->getArrayCopy());
+    }
+
     /** The tenant of the work must not stay bound when the one before cannot be bound again. */
     #[Test]
     #[Group('fail-closed')]
