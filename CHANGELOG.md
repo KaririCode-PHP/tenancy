@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Tests
+
+- The development requirement on `kariricode/http` accepts 7.0 beside 6.x. The
+  middleware uses only PSR-7, PSR-15 and PSR-17, so nothing that 7.0 changes reaches it.
+
 ## [5.4.0] - 2027-01-02
 
 ### Security
