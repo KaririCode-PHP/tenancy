@@ -360,6 +360,82 @@ final class TenantRegistryTest extends TestCase
     // ── run() ────────────────────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
+    public function runRestoresTheOuterTenantIfTheInnerActivationFails(): void
+    {
+        $hook = new class implements TenantLifecycleHook {
+            public function onTenantActivated(TenantContext $context): void
+            {
+                if ($context->name === 'Globex') {
+                    throw new RuntimeException('activation refused');
+                }
+            }
+
+            public function onTenantDeactivated(TenantContext $previous): void {}
+        };
+        $registry = new TenantRegistry(hooks: [new RecordingHook('db', $this->journal), $hook]);
+        $outer = Tenants::acme();
+        $registry->set($outer);
+
+        try {
+            $registry->run(Tenants::globex(), static fn(): string => 'work');
+            self::fail('no exception');
+        } catch (TenantLifecycleException $error) {
+            self::assertSame(TenancyCode::HookActivationFailed, $error->errorCode);
+        }
+
+        self::assertSame($outer, $registry->current());
+        self::assertSame(['db+Acme', 'db-Acme', 'db+Globex', 'db-Globex', 'db+Acme'], $this->journal->getArrayCopy());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function runLeavesTheWorkerUnboundIfTheOuterTenantIsRefusedToo(): void
+    {
+        $hook = new class implements TenantLifecycleHook {
+            private int $activations = 0;
+
+            public function onTenantActivated(TenantContext $context): void
+            {
+                if (++$this->activations > 1) {
+                    throw new RuntimeException("{$context->name} refused");
+                }
+            }
+
+            public function onTenantDeactivated(TenantContext $previous): void {}
+        };
+        $registry = new TenantRegistry(hooks: [$hook]);
+        $registry->set(Tenants::acme());
+
+        try {
+            $registry->run(Tenants::globex(), static fn(): string => 'work');
+            self::fail('no exception');
+        } catch (TenantLifecycleException $error) {
+            self::assertSame(TenancyCode::HookActivationFailed, $error->errorCode);
+            self::assertSame('Acme refused', $error->failures[0]->getMessage());
+        }
+
+        self::assertNull($registry->currentOrNull());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function runLeavesTheWorkerUnboundIfTheOuterReleaseFails(): void
+    {
+        $registry = $this->registry(new RecordingHook('db', $this->journal, failOnDeactivation: true));
+        $registry->set(Tenants::acme());
+        try {
+            $registry->run(Tenants::globex(), static fn(): string => 'work');
+            self::fail('no exception');
+        } catch (TenantLifecycleException $error) {
+            self::assertSame(TenancyCode::HookDeactivationFailed, $error->errorCode);
+        }
+
+        self::assertNull($registry->currentOrNull());
+        self::assertSame(['db+Acme', 'db-Acme'], $this->journal->getArrayCopy());
+    }
+
+    #[Test]
     public function runBindsTheTenantForTheWorkAndReleasesItAfter(): void
     {
         $registry = $this->registry(new RecordingHook('db', $this->journal));
