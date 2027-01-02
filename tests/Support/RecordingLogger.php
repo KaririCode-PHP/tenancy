@@ -8,7 +8,8 @@ use Psr\Log\AbstractLogger;
 use Stringable;
 
 // ── Support: RecordingLogger ─────────────────────────────────────────
-// A PSR-3 logger that keeps every entry.
+// A PSR-3 logger that keeps every entry. Its parameters have names of
+// their own, as PHP allows, so a call by name fails.
 // ─────────────────────────────────────────────────────────────────────
 
 final class RecordingLogger extends AbstractLogger
@@ -16,10 +17,10 @@ final class RecordingLogger extends AbstractLogger
     /** @var list<array{level: mixed, message: string, context: array<mixed>}> */
     public array $entries = [];
 
-    /** @param array<mixed> $context */
-    public function log(mixed $level, string|Stringable $message, array $context = []): void
+    /** @param array<mixed> $data */
+    public function log(mixed $severity, string|Stringable $text, array $data = []): void
     {
-        $this->entries[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+        $this->entries[] = ['level' => $severity, 'message' => (string) $text, 'context' => $data];
     }
 
     /** @return list<string> the messages logged at $level */

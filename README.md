@@ -347,9 +347,11 @@ serves them.
 `DatabaseConnectionHook` sets the session of a kariricode/database
 connection when a tenant is activated and resets it on release, so the next
 request does not find the tenant. End every transaction before a tenant is
-bound or released, and `run()` does both: PostgreSQL undoes the statement when a
-transaction that was open at that moment is rolled back, and the session has the
-previous tenant again:
+released: PostgreSQL undoes the reset when a transaction that was open at that
+moment is rolled back, and the session has the tenant again. So a release inside
+a transaction that began after the tenant was bound throws 9212, with 9213 as its
+cause: nothing is bound, and the worker has to be recycled. `run()` inside a
+transaction that was open with no tenant bound is allowed:
 
 ```php
 // illustrative — needs your database connection
@@ -502,9 +504,8 @@ which `boot()` does when the hook is listed in `hooks`.
 
 - Resolving a tenant does not authorize the caller. The token claim is read without verifying the signature, and by default a request whose token names no tenant may name one in the `X-Tenant-ID` header: authenticate first, let only your gateway set the header or take it out of the chain, and check that the user belongs to the tenant ([SECURITY.md](SECURITY.md#hardening-checklist-for-applications)).
 - With the default configuration nothing isolates the database: `hooks` is empty. Add `DatabaseConnectionHook` to it, or run the statement of `OrmTenantBridge` first in each transaction; that statement has no effect outside a transaction ([Service provider and configuration](#service-provider-and-configuration)).
-- `DatabaseConnectionHook` does not check for an open transaction: commit or roll back before a tenant is bound or released (`set()`, `run()`, `clear()`), or close the connection. It acts on one session: with a connection that sends reads to replicas, such as kariricode/database's `ReadWriteConnection`, the primary and the replica do not both get the tenant, nor the reset ([Database isolation](#database-isolation)).
+- `DatabaseConnectionHook` knows the transactions of the kariricode/database connection, not a savepoint made with `createSavepoint()` or in SQL, nor a second one of the same level after the one in which the tenant was bound ended: release the tenant outside them. A tenant bound inside a transaction that is rolled back while it is still bound is off the session: use `run()`, which releases it first. The hook acts on one session: with a connection that sends reads to replicas, such as kariricode/database's `ReadWriteConnection`, the primary and the replica do not both get the tenant, nor the reset ([Database isolation](#database-isolation)).
 - With cache prefixes of your own, no prefix may begin with another one followed by the separator: the key `eu.plan` of the prefix `acme` is the key `plan` of the prefix `acme.eu`. The default prefixes, `t_{id}`, cannot overlap.
-- The PSR-16 cache and the PSR-3 logger you give the library must keep the parameter names of the interface: it calls `set()` and `log()` with named arguments, and PHP throws an `Error` when a name differs.
 - The query condition is not added for you: a query without `tenant_id = ?` reads every tenant.
 - Without a `ContextStorage` of your runtime, the registry keeps one tenant for the whole process. Hooks change process-wide resources in any case, so requests interleaved in coroutines cannot use them ([ADR-009](docs/adr/ADR-009-the-requests-tenant-in-the-context-storage.md)).
 - Every request that passes the middleware must name a tenant; leave it off the routes that serve none, such as a sign-up page or a health check.
@@ -525,6 +526,7 @@ Every exception implements `TenancyException`, carries a code from TN
 | 9202 | `TenantNotFoundException` | NotFound | 404 |
 | 9203 | `TenantNotActiveException` | PermissionDenied (and Validation until 6.0.0, ADR-012, ADR-013) | 403 |
 | 9210–9212 | `TenantLifecycleException` (no tenant bound, a hook failed) | Runtime | 500 |
+| 9213 | `TenantHeldByTransactionException` (a release that a rollback can undo; the cause of a 9212) | Runtime | 500 |
 | 9220 | `UnsupportedSubjectException` | Validation | — |
 | 9221 | `InvalidCacheKeyException` (also PSR-16's `InvalidArgumentException`) | Validation | — |
 | 9222, 9223 | `InvalidTenantContextException` (schema name, cache prefix) | Validation | 500, when your loader builds the context |
@@ -550,7 +552,7 @@ This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASV
 
 ## Compatibility
 
-The 44 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 45 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 5.3.0 makes three exceptions, the first two for security and the last one to correct a wrong result:
 

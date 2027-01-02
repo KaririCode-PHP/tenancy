@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `DatabaseConnectionHook` refuses a release that a rollback can undo. When a
+  transaction was open that began after the tenant was bound, its rollback gave
+  the session the tenant again, while the registry had none or the next one. Now
+  the session is reset, nothing is bound, and `TenantLifecycleException` 9212 has
+  the new `TenantHeldByTransactionException` (9213) as its cause: recycle the
+  worker. **What to change:** end every transaction before a tenant is released,
+  and do not bind another tenant, with `set()` or `run()`, inside a transaction
+  that began while one was bound. `run()` inside a transaction that was open with
+  no tenant bound works as before.
+
+### Fixed
+
+- When the `ContextStorage` fails on a release, the next `set()` or `clear()`
+  deactivates the hooks. The registry forgot their tenant before it wrote the
+  storage, so they kept it.
+- The PSR-16 cache and the PSR-3 logger are called by position. One whose
+  parameters have names of its own, which PHP allows, got an `Error`.
+
 ## [5.3.1] - 2027-01-02
 
 ### Fixed

@@ -54,6 +54,7 @@ enum TenancyCode: int implements ErrorCode
     case NoTenantBound = 9210;
     case HookActivationFailed = 9211;
     case HookDeactivationFailed = 9212;
+    case TenantHeldByTransaction = 9213;
     case UnsupportedSubject = 9220;
     case IllegalCacheKey = 9221;
     case InvalidSchemaName = 9222;

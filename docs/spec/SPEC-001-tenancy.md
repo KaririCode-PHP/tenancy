@@ -66,6 +66,7 @@ statuses, options, classes and types, never request values (ADR-008).
 | 9210 | `TenantLifecycleException::noTenantBound()` | Runtime | — | `TenantRegistry::current()` with no tenant bound |
 | 9211 | `TenantLifecycleException::activationFailed()` | Runtime | 500 | a hook failed on activation; activated hooks were deactivated, nothing is bound |
 | 9212 | `TenantLifecycleException::deactivationFailed()` | Runtime | 500 | hooks failed on release; nothing is bound, recycle the worker |
+| 9213 | `TenantHeldByTransactionException::onRelease()` | Runtime | 500, inside 9212 | `DatabaseConnectionHook` released a tenant inside a transaction that began after the activation; the session is reset, and a rollback would undo that |
 | 9220 | `UnsupportedSubjectException::forScope()` | Validation | — | a scope got a subject of the wrong type |
 | 9221 | `InvalidCacheKeyException::illegalKey()` | Validation (PSR-16) | — | a `setMultiple()` key is neither a string nor an integer |
 | 9222 | `InvalidTenantContextException::schemaNameEmpty()`, `::schemaNameWithNulByte()`, `::schemaNameTooLong()`, `::schemaNameOfTheAccount()` | Validation | 500 | the schema name is empty, has a NUL byte, is longer than 63 bytes, or is `$user`; the loader builds the context inside the request |
@@ -253,8 +254,10 @@ another tenant.
 | a tenant header sent twice, a malformed token | not resolved; the next resolver runs, or 9201 |
 | a parameter name that is not a custom parameter | refused, 9240; a schema name is always quoted (§9.1) |
 | a schema name or a cache prefix that cannot isolate | refused before anything is bound, 9222 or 9223 |
-| the ContextStorage fails while the next tenant is bound | no tenant stays bound, unless the storage refuses the release as well (L-11); the exception of the storage reaches the caller |
-| a tenant released with no transaction open, landlord code queries | the database session reset; no schema, no parameter (L-6) |
+| the ContextStorage fails while the next tenant is bound | no tenant stays bound, unless the storage refuses the release as well; the exception of the storage reaches the caller |
+| the ContextStorage fails while a tenant is released | the exception of the storage reaches the caller; the next `set()` or `clear()` deactivates the hooks |
+| a tenant released, landlord code queries | the database session reset; no schema, no parameter |
+| a tenant released inside a transaction that began after it was bound | the session reset, nothing bound, 9212 with 9213 as its cause (L-6) |
 | a transaction that ran the isolation statement ends | the statement ends with it; the connection keeps no tenant (ADR-014) |
 
 These cases form the `fail-closed` test group.
@@ -290,12 +293,12 @@ The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 | L-3 | lifecycle hooks act on process-wide resources: not for runtimes that interleave requests in one process; bindings and bridges follow the ContextStorage | documented |
 | L-4 | `RuntimeSandboxAdapter` was checked against stand-ins of the runtime's 4.0.5 contract | closed: kariricode/runtime is a development dependency, and the suites run against its published releases (ADR-001) |
 | L-5 | the search_path set by `DatabaseConnectionHook` holds only the tenant's schema; kariricode/database's `TenancyMiddleware` adds `public` when a session opens | documented |
-| L-6 | `DatabaseConnectionHook` does not check for an open transaction when a tenant is bound or released: PostgreSQL undoes its statement when that transaction is rolled back later, and the session has the previous tenant again | documented |
+| L-6 | `DatabaseConnectionHook` compares the transaction and the nesting level of the release with those of the activation (ADR-010). It does not see a savepoint made with `createSavepoint()` or in SQL, nor a second savepoint of the same level after the one of the activation ended. A tenant bound in a transaction that is rolled back while it is bound is off the session | documented |
 | L-7 | `DatabaseConnectionHook` acts on one session: on a connection that splits reads and writes, activation and release can reach different sessions | documented |
 | L-8 | custom cache prefixes can overlap: one that begins with another one followed by the separator shares keys with it; the default prefixes cannot | documented |
 | L-9 | a tenant left bound by an earlier request stays bound until the next one is bound, also when the resolution fails: release it after each request (ADR-001) | documented |
 | L-10 | `TenantContext` does not refuse schema names that begin with `pg_`, which PostgreSQL keeps for itself; `pg_temp` does not separate tenants that share a connection (ADR-015) | documented |
-| L-11 | when the ContextStorage fails while a tenant is released, that tenant can stay bound and the hooks are not deactivated: recycle the worker | documented |
+| L-11 | when the ContextStorage fails while a tenant is released, that tenant can stay bound until the next `set()` or `clear()`, which deactivates the hooks | documented |
 
 ## 12. Files
 
@@ -306,14 +309,14 @@ The gates of Specification 4.11.0 §29.1 run through KaririCode DevKit
 | src/Configuration/ | 1 |
 | src/Contract/ | 5 |
 | src/Enum/ | 2 |
-| src/Exception/ | 11 |
+| src/Exception/ | 12 |
 | src/Core/Middleware/ | 1 |
 | src/Provider/ | 1 |
 | src/Core/Registry/ | 2 |
 | src/Core/Resolver/ | 5 |
 | src/Core/Scope/ | 4 |
 | src/ValueObject/ | 4 |
-| **src/** | **44** |
+| **src/** | **45** |
 | docs/adr/ | 15 |
 | docs/spec/ | 1 |
 
