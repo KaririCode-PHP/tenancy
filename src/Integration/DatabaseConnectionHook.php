@@ -8,6 +8,7 @@ use KaririCode\Database\Contract\Connection;
 use KaririCode\Tenancy\Contract\TenantLifecycleHook;
 use KaririCode\Tenancy\Core\Scope\DatabaseIsolationStrategy;
 use KaririCode\Tenancy\Core\Scope\DatabaseScope;
+use KaririCode\Tenancy\Exception\TenantHeldByTransactionException;
 use KaririCode\Tenancy\ValueObject\TenantContext;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -39,10 +40,16 @@ use Psr\Log\NullLogger;
  * tenant: `$hook->onTenantActivated($registry->current())`.
  *
  * Preconditions: kariricode/database ^5.0 is installed and the connection
- * is PostgreSQL and one session, not one that splits reads and writes; no
- * transaction is open when a tenant is bound or released, because
- * PostgreSQL undoes the statement if that transaction is rolled back later,
- * and the session has the previous tenant again. With a
+ * is PostgreSQL and one session, not one that splits reads and writes.
+ *
+ * PostgreSQL undoes the statement of a release when a transaction that was
+ * open at that moment is rolled back later, and the session has the tenant
+ * again. So a tenant may be released inside a transaction only when it was
+ * activated in that transaction, at the same nesting level, as run() does
+ * with work that leaves the transactions as it found them. Any other
+ * release resets the session and then throws 9213, which the registry
+ * reports as 9212: recycle the worker. To know the transaction again, the
+ * activation writes the level in a parameter that ends with it. With a
  * transaction-mode pooler between the application and the server, sessions
  * are shared, so do not use this hook: run
  * OrmTenantBridge::isolationStatement(), a SET LOCAL, first in each
@@ -51,8 +58,8 @@ use Psr\Log\NullLogger;
  * Thread-safety: immutable; the connection it acts on is one session,
  * used by one request at a time (ADR-005).
  *
- * Side effects: runs one statement on the connection per transition and
- * logs it at debug level.
+ * Side effects: runs one statement on the connection per transition, and
+ * one more inside a transaction, and logs the transition at debug level.
  *
  * Example:
  *
@@ -79,6 +86,9 @@ use Psr\Log\NullLogger;
  */
 final readonly class DatabaseConnectionHook implements TenantLifecycleHook
 {
+    /** Holds the nesting level of the activation until its transaction ends. */
+    private const string LEVEL = 'kariricode_tenancy.activation_level';
+
     public function __construct(
         private Connection $connection,
         private DatabaseScope $scope,
@@ -94,12 +104,19 @@ final readonly class DatabaseConnectionHook implements TenantLifecycleHook
             DatabaseIsolationStrategy::QueryCondition => null,
         };
 
+        if ($this->scope->strategy !== DatabaseIsolationStrategy::QueryCondition && $this->connection->transactionNestingLevel() > 0) {
+            $this->connection->executeQuery('SELECT set_config(?, ?, true)', [self::LEVEL, (string) $this->connection->transactionNestingLevel()]);
+        }
+
         $this->logger->debug('Database session confined to the tenant', ['strategy' => $this->scope->strategy->value, 'tenant_id' => $context->id->value]);
     }
 
+    /** @throws TenantHeldByTransactionException 9213 when a rollback can give the session its tenant back */
     #[\Override]
     public function onTenantDeactivated(TenantContext $previous): void
     {
+        $held = $this->isHeldByTransaction();
+
         match ($this->scope->strategy) {
             DatabaseIsolationStrategy::SchemaSearchPath => $this->connection->executeStatement('RESET search_path'),
             DatabaseIsolationStrategy::RlsParameter => $this->connection->executeQuery("SELECT set_config(?, '', false)", [$this->scope->rlsParameter]),
@@ -107,5 +124,17 @@ final readonly class DatabaseConnectionHook implements TenantLifecycleHook
         };
 
         $this->logger->debug('Database session released by the tenant', ['strategy' => $this->scope->strategy->value, 'tenant_id' => $previous->id->value]);
+
+        if ($held) {
+            throw TenantHeldByTransactionException::onRelease($previous->id);
+        }
+    }
+
+    /** Whether a transaction is open that began, at its level, after the tenant was activated. */
+    private function isHeldByTransaction(): bool
+    {
+        $level = $this->scope->strategy === DatabaseIsolationStrategy::QueryCondition ? 0 : $this->connection->transactionNestingLevel();
+
+        return $level > 0 && $this->connection->executeQuery('SELECT current_setting(?, true)', [self::LEVEL])->fetchOne() !== (string) $level;
     }
 }

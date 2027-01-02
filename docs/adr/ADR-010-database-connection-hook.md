@@ -58,6 +58,15 @@ package:
 - PostgreSQL only, like the strategies. With a transaction-mode pooler,
   sessions are shared: use `OrmTenantBridge`'s `SET LOCAL` inside each
   transaction.
+- A release inside a transaction is accepted only when the tenant was
+  activated in that transaction, at the same nesting level: then a rollback
+  restores a session without a tenant. The activation writes the level in
+  `kariricode_tenancy.activation_level`, a parameter local to the
+  transaction, so another transaction of the same level does not have it. The
+  level alone would not tell the two apart. Any other release resets the
+  session, throws 9213, and the registry reports 9212. PostgreSQL has no name
+  for a savepoint, so one that the application makes itself, or a second one
+  of the same level, is not seen (SPEC-001 §11, L-6).
 - Checked end to end on PostgreSQL 16.15 through kariricode/database
   4.4.0 (QD-V433 §1).
 
@@ -65,8 +74,9 @@ package:
 
 ### Positive
 
-- A pooled connection does not carry a tenant into the next request, when no
-  transaction is open at the release (SPEC-001 §11, L-6).
+- A pooled connection does not carry a tenant into the next request. When a
+  transaction is open at the release that a rollback could use to bring the
+  tenant back, the release fails (9213) and the worker is recycled.
 - Typed against a published contract, checked by PHPStan and Psalm.
 
 ### Negative

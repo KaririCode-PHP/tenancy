@@ -118,11 +118,12 @@ final readonly class TenantMiddleware implements MiddlewareInterface
         };
         $code = $error->errorCode::prefix() . '_' . $error->errorCode->value;
 
-        $this->logger->log(
-            level: $status === 500 ? LogLevel::ERROR : LogLevel::WARNING,
-            message: 'Tenant request rejected',
-            context: ['code' => $code, 'status' => $status, 'exception' => $error],
-        );
+        // By position: PSR-3 fixes the order of the parameters, and a logger may name them in its own way
+        $this->logger->log(...[
+            $status === 500 ? LogLevel::ERROR : LogLevel::WARNING,
+            'Tenant request rejected',
+            ['code' => $code, 'status' => $status, 'exception' => $error],
+        ]);
 
         $response = $this->responseFactory->createResponse($status)->withHeader('Content-Type', 'application/problem+json');
         $response->getBody()->write(json_encode(

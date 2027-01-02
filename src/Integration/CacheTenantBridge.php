@@ -101,7 +101,8 @@ final readonly class CacheTenantBridge implements CacheInterface
     #[\Override]
     public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
     {
-        return $this->inner->set(key: $this->key($key), value: $value, ttl: $ttl);
+        // By position: PSR-16 fixes the order of the parameters, and a cache may name them in its own way
+        return $this->inner->set(...[$this->key($key), $value, $ttl]);
     }
 
     #[\Override]

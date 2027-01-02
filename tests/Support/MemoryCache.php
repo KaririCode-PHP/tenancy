@@ -13,7 +13,8 @@ use Psr\SimpleCache\CacheInterface;
 
 /**
  * Keeps entries in $entries, keyed as the bridge sent them; TTLs are
- * ignored. getMultiple() answers only the keys it has, as a cache may.
+ * ignored. getMultiple() answers only the keys it has, as a cache may, and
+ * set() has parameter names of its own, as PHP allows.
  */
 final class MemoryCache implements CacheInterface
 {
@@ -27,9 +28,9 @@ final class MemoryCache implements CacheInterface
         return array_key_exists($key, $this->entries) ? $this->entries[$key] : $default;
     }
 
-    public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
+    public function set(string $id, mixed $data, DateInterval|int|null $lifetime = null): bool
     {
-        $this->entries[$key] = $value;
+        $this->entries[$id] = $data;
 
         return true;
     }
